@@ -1,0 +1,10 @@
+# Block upload in ROOT folder
+*/
+# Whitelist
+!.github/
+!frontend/
+!backend/
+!database/
+!docs/
+!.gitignore
+!README.md
