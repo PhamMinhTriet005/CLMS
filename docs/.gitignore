@@ -1,0 +1,2 @@
+# The repository root ignores directories by default; keep mqtt assets trackable.
+!mqtt/

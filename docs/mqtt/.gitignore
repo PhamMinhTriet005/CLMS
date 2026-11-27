@@ -1,0 +1,39 @@
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets, credentials & environment variables
+.env
+.env.*
+!.env.example
+*secret*
+*credential*
+
+# Certificates & private keys (shared out-of-band)
+*.crt
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Logs, captures & potential PII data dumps
+*.log
+*.csv
+*.pcap
+*.pcapng
+logs/
+dumps/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
