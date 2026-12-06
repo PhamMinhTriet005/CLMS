@@ -59,4 +59,3 @@ modify them.
 python -m pytest
 ruff check app tests
 ```
-
