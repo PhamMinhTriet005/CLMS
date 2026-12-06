@@ -1,0 +1,43 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class DeviceRegisterRequest(BaseModel):
+    device_type: str = Field(alias="deviceType", min_length=1, max_length=32)
+    identifier: str = Field(min_length=4, max_length=255)
+
+    @field_validator("device_type", "identifier")
+    @classmethod
+    def strip_values(cls, value: str) -> str:
+        return value.strip()
+
+
+class DeviceResponse(BaseModel):
+    child_device_id: str = Field(alias="deviceId")
+    child_id: str = Field(alias="childId")
+    device_type: str = Field(alias="deviceType")
+    device_status: str = Field(alias="deviceStatus")
+    registered_at: datetime = Field(alias="registeredAt")
+    last_seen_at: datetime | None = Field(alias="lastSeenAt")
+
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+
+class DeviceRegistrationResponse(BaseModel):
+    device: DeviceResponse
+    device_token: str = Field(alias="deviceToken")
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class PairingResponse(BaseModel):
+    pairing_id: str = Field(alias="pairingId")
+    parent_id: str = Field(alias="parentId")
+    child_id: str = Field(alias="childId")
+    child_device_id: str = Field(alias="deviceId")
+    pairing_status: str = Field(alias="pairingStatus")
+    paired_at: datetime = Field(alias="pairedAt")
+    unpaired_at: datetime | None = Field(alias="unpairedAt")
+
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
