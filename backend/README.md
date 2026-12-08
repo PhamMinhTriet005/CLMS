@@ -143,6 +143,14 @@ out of command-line arguments prevents it from being saved in shell history.
 If `CLMS_MONGODB_URL` is omitted, the API uses an in-memory location store for lightweight
 development/tests. Docker Compose configures persistent MongoDB automatically.
 
+`pytest` always disables live MongoDB/MQTT workers so a developer's local `.env` cannot
+make unit tests write to Atlas or depend on the network. Verify a configured MongoDB
+deployment separately:
+
+```powershell
+python scripts/check_mongodb.py
+```
+
 ## Verification
 
 ```powershell

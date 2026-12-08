@@ -4,9 +4,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def isolate_external_services(monkeypatch: pytest.MonkeyPatch):
+    """Keep pytest deterministic even when a developer's .env points to live services."""
+    monkeypatch.setattr(settings, "mongodb_url", None)
+    monkeypatch.setattr(settings, "mqtt_enabled", False)
+    monkeypatch.setattr(settings, "heartbeat_enabled", False)
 
 
 @pytest.fixture
