@@ -7,6 +7,28 @@ from app.modules.realtime.store import MongoLocationStore
 
 
 @pytest.mark.asyncio
+async def test_mongo_location_store_uses_partial_unique_indexes() -> None:
+    client = AsyncMongoMockClient(tz_aware=True)
+    database = client.clms_test
+    store = MongoLocationStore("mongodb://unused", "clms_test", client=client)
+    await store.initialize()
+
+    history_indexes = await database.location_history.index_information()
+    latest_indexes = await database.latest_child_location.index_information()
+    telemetry_indexes = await database.device_telemetry.index_information()
+    assert history_indexes["messageId_1"]["partialFilterExpression"] == {
+        "messageId": {"$type": "string"}
+    }
+    assert latest_indexes["childId_1"]["partialFilterExpression"] == {
+        "childId": {"$type": "string"}
+    }
+    assert telemetry_indexes["messageId_1"]["partialFilterExpression"] == {
+        "messageId": {"$type": "string"}
+    }
+    await store.close()
+
+
+@pytest.mark.asyncio
 async def test_mongo_location_store_persists_latest_history_and_deduplicates() -> None:
     client = AsyncMongoMockClient(tz_aware=True)
     store = MongoLocationStore("mongodb://unused", "clms_test", client=client)
