@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -14,33 +15,61 @@ from app.core.errors import (
     integrity_error_handler,
     validation_error_handler,
 )
-
-app = FastAPI(
-    title=settings.app_name,
-    version="0.1.0",
-    description="Authentication, parent-child access, device pairing and safe-zone API for CLMS.",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+from app.modules.realtime.store import MemoryLocationStore, MongoLocationStore
+from app.modules.realtime.workers import RealtimeWorkers
 
 
-@app.middleware("http")
-async def add_trace_id(request: Request, call_next):
-    request.state.trace_id = request.headers.get("X-Trace-Id", str(uuid4()))
-    response = await call_next(request)
-    response.headers["X-Trace-Id"] = request.state.trace_id
-    return response
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    store = (
+        MongoLocationStore(settings.mongodb_url, settings.mongodb_database)
+        if settings.mongodb_url
+        else MemoryLocationStore()
+    )
+    await store.initialize()
+    workers = RealtimeWorkers(store)
+    workers.start()
+    app.state.location_store = store
+    app.state.realtime_workers = workers
+    try:
+        yield
+    finally:
+        await workers.stop()
+        await store.close()
 
 
-app.add_exception_handler(ApiError, api_error_handler)
-app.add_exception_handler(RequestValidationError, validation_error_handler)
-app.add_exception_handler(IntegrityError, integrity_error_handler)
-app.add_exception_handler(DBAPIError, database_error_handler)
-app.include_router(health_router)
-app.include_router(api_router, prefix=settings.api_prefix)
+def create_app() -> FastAPI:
+    application = FastAPI(
+        title=settings.app_name,
+        version="0.2.0",
+        description=(
+            "CLMS core management API with authenticated realtime tracking, geofencing, "
+            "alerts, MQTT ingestion and WebSocket notifications."
+        ),
+        lifespan=lifespan,
+    )
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @application.middleware("http")
+    async def add_trace_id(request: Request, call_next):
+        request.state.trace_id = request.headers.get("X-Trace-Id", str(uuid4()))
+        response = await call_next(request)
+        response.headers["X-Trace-Id"] = request.state.trace_id
+        return response
+
+    application.add_exception_handler(ApiError, api_error_handler)
+    application.add_exception_handler(RequestValidationError, validation_error_handler)
+    application.add_exception_handler(IntegrityError, integrity_error_handler)
+    application.add_exception_handler(DBAPIError, database_error_handler)
+    application.include_router(health_router)
+    application.include_router(api_router, prefix=settings.api_prefix)
+    return application
+
+
+app = create_app()
