@@ -1,0 +1,150 @@
+from abc import ABC, abstractmethod
+from copy import deepcopy
+from datetime import datetime
+from typing import Any
+
+from pymongo import ASCENDING, DESCENDING
+
+
+class LocationStore(ABC):
+    backend_name = "unknown"
+
+    @abstractmethod
+    async def initialize(self) -> None: ...
+
+    @abstractmethod
+    async def close(self) -> None: ...
+
+    @abstractmethod
+    async def healthcheck(self) -> bool: ...
+
+    @abstractmethod
+    async def save_telemetry(self, document: dict[str, Any]) -> bool: ...
+
+    @abstractmethod
+    async def get_latest(self, child_id: str) -> dict[str, Any] | None: ...
+
+    @abstractmethod
+    async def get_history(
+        self, child_id: str, start: datetime | None, end: datetime | None, limit: int
+    ) -> list[dict[str, Any]]: ...
+
+
+class MemoryLocationStore(LocationStore):
+    backend_name = "memory"
+
+    def __init__(self) -> None:
+        self._history: list[dict[str, Any]] = []
+        self._latest: dict[str, dict[str, Any]] = {}
+        self._message_ids: set[str] = set()
+
+    async def initialize(self) -> None:
+        return None
+
+    async def close(self) -> None:
+        return None
+
+    async def healthcheck(self) -> bool:
+        return True
+
+    async def save_telemetry(self, document: dict[str, Any]) -> bool:
+        if document["messageId"] in self._message_ids:
+            return False
+        self._message_ids.add(document["messageId"])
+        saved = deepcopy(document)
+        self._history.append(saved)
+        previous = self._latest.get(document["childId"])
+        if previous is None or previous["timestamp"] <= document["timestamp"]:
+            self._latest[document["childId"]] = saved
+        return True
+
+    async def get_latest(self, child_id: str) -> dict[str, Any] | None:
+        value = self._latest.get(child_id)
+        return deepcopy(value) if value else None
+
+    async def get_history(
+        self, child_id: str, start: datetime | None, end: datetime | None, limit: int
+    ) -> list[dict[str, Any]]:
+        values = [item for item in self._history if item["childId"] == child_id]
+        if start:
+            values = [item for item in values if item["timestamp"] >= start]
+        if end:
+            values = [item for item in values if item["timestamp"] <= end]
+        values.sort(key=lambda item: item["timestamp"], reverse=True)
+        return deepcopy(values[:limit])
+
+
+class MongoLocationStore(LocationStore):
+    backend_name = "mongodb"
+
+    def __init__(self, url: str, database_name: str, client: Any | None = None) -> None:
+        if client is None:
+            from motor.motor_asyncio import AsyncIOMotorClient
+
+            client = AsyncIOMotorClient(url, serverSelectionTimeoutMS=3000, tz_aware=True)
+        self._client = client
+        self._db = self._client[database_name]
+
+    async def initialize(self) -> None:
+        await self._client.admin.command("ping")
+        await self._db.location_history.create_index("messageId", unique=True)
+        await self._db.location_history.create_index(
+            [("childId", ASCENDING), ("timestamp", DESCENDING)]
+        )
+        await self._db.latest_child_location.create_index("childId", unique=True)
+        await self._db.device_telemetry.create_index("messageId", unique=True)
+        await self._db.device_telemetry.create_index(
+            [("childDeviceId", ASCENDING), ("communicationTimestamp", DESCENDING)]
+        )
+
+    async def close(self) -> None:
+        self._client.close()
+
+    async def healthcheck(self) -> bool:
+        return bool((await self._client.admin.command("ping"))["ok"])
+
+    async def save_telemetry(self, document: dict[str, Any]) -> bool:
+        from pymongo.errors import DuplicateKeyError
+
+        history = deepcopy(document)
+        telemetry = {
+            "messageId": document["messageId"],
+            "childId": document["childId"],
+            "childDeviceId": document["childDeviceId"],
+            "communicationTimestamp": document["timestamp"],
+            "batteryLevel": document.get("batteryLevel"),
+            "networkStatus": document.get("networkStatus"),
+            "gpsAccuracy": document["accuracy"],
+            "deviceActivity": document.get("activity"),
+        }
+        try:
+            await self._db.location_history.insert_one(history)
+        except DuplicateKeyError:
+            return False
+        await self._db.device_telemetry.update_one(
+            {"messageId": document["messageId"]}, {"$setOnInsert": telemetry}, upsert=True
+        )
+        await self._db.latest_child_location.update_one(
+            {"_id": document["childId"]},
+            {"$set": deepcopy(document)},
+            upsert=True,
+        )
+        return True
+
+    async def get_latest(self, child_id: str) -> dict[str, Any] | None:
+        return await self._db.latest_child_location.find_one({"childId": child_id}, {"_id": 0})
+
+    async def get_history(
+        self, child_id: str, start: datetime | None, end: datetime | None, limit: int
+    ) -> list[dict[str, Any]]:
+        query: dict[str, Any] = {"childId": child_id}
+        if start or end:
+            query["timestamp"] = {}
+            if start:
+                query["timestamp"]["$gte"] = start
+            if end:
+                query["timestamp"]["$lte"] = end
+        cursor = (
+            self._db.location_history.find(query, {"_id": 0}).sort("timestamp", -1).limit(limit)
+        )
+        return await cursor.to_list(length=limit)

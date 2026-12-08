@@ -18,6 +18,30 @@ services:
       timeout: 5s
       retries: 20
 
+  mongodb:
+    image: mongo:8.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - clms_mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -t '$$SYS/broker/version' -C 1 -W 3 >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   api:
     build: .
     environment:
@@ -25,11 +49,27 @@ services:
       CLMS_JWT_SECRET: local-development-secret-change-before-deploy
       CLMS_ACCESS_TOKEN_MINUTES: 15
       CLMS_CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+      CLMS_MONGODB_URL: mongodb://mongodb:27017
+      CLMS_MONGODB_DATABASE: clms
+      CLMS_MQTT_ENABLED: ${CLMS_MQTT_ENABLED:-true}
+      CLMS_MQTT_HOST: ${CLMS_MQTT_HOST:-mosquitto}
+      CLMS_MQTT_PORT: ${CLMS_MQTT_PORT:-1883}
+      CLMS_MQTT_TLS: ${CLMS_MQTT_TLS:-false}
+      CLMS_MQTT_CA_CERT: ${CLMS_MQTT_CA_CERT:-}
+      CLMS_MQTT_USERNAME: ${CLMS_MQTT_USERNAME:-}
+      CLMS_MQTT_PASSWORD: ${CLMS_MQTT_PASSWORD:-}
+      CLMS_HEARTBEAT_ENABLED: "true"
+      CLMS_HEARTBEAT_TIMEOUT_SECONDS: 10
     ports:
       - "8000:8000"
     depends_on:
       mysql:
         condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
 
 volumes:
   clms_mysql_data:
+  clms_mongodb_data:

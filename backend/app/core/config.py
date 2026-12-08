@@ -11,6 +11,23 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default="local-development-secret-change-before-deploy", min_length=32)
     access_token_minutes: int = Field(default=15, ge=1, le=1440)
     cors_origins: str = "http://localhost:3000,http://localhost:5173"
+    mongodb_url: str | None = None
+    mongodb_database: str = "clms"
+    mqtt_enabled: bool = False
+    mqtt_host: str = "localhost"
+    mqtt_port: int = Field(default=1883, ge=1, le=65535)
+    mqtt_username: str | None = None
+    mqtt_password: str | None = None
+    mqtt_tls: bool = False
+    mqtt_ca_cert: str | None = None
+    heartbeat_enabled: bool = False
+    heartbeat_timeout_seconds: int = Field(default=10, ge=5, le=3600)
+    heartbeat_check_seconds: int = Field(default=5, ge=1, le=300)
+    telemetry_max_age_seconds: int = Field(default=120, ge=10, le=3600)
+    telemetry_future_skew_seconds: int = Field(default=30, ge=1, le=300)
+    telemetry_max_accuracy_meters: float = Field(default=100.0, gt=0, le=1000)
+    telemetry_max_speed_mps: float = Field(default=70.0, gt=0, le=500)
+    telemetry_hmac_secret: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

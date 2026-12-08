@@ -174,3 +174,27 @@ class SafeZoneAuditLog(Base):
             ["parent_child_access.parent_id", "parent_child_access.child_id"],
         ),
     )
+
+
+class AlertEvent(Base):
+    __tablename__ = "alert_events"
+
+    alert_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    child_id: Mapped[str] = mapped_column(String(36), ForeignKey("child.child_id"), nullable=False)
+    child_device_id: Mapped[str | None] = mapped_column(String(36))
+    zone_id: Mapped[str | None] = mapped_column(String(36))
+    alert_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    alert_status: Mapped[str] = mapped_column(String(16), nullable=False, default="OPEN")
+    occurred_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["child_device_id", "child_id"],
+            ["child_tracking_device.child_device_id", "child_tracking_device.child_id"],
+        ),
+        ForeignKeyConstraint(
+            ["zone_id", "child_id"],
+            ["safe_zone.zone_id", "safe_zone.child_id"],
+        ),
+    )
