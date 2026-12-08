@@ -87,12 +87,24 @@ class MongoLocationStore(LocationStore):
 
     async def initialize(self) -> None:
         await self._client.admin.command("ping")
-        await self._db.location_history.create_index("messageId", unique=True)
+        await self._db.location_history.create_index(
+            "messageId",
+            unique=True,
+            partialFilterExpression={"messageId": {"$type": "string"}},
+        )
         await self._db.location_history.create_index(
             [("childId", ASCENDING), ("timestamp", DESCENDING)]
         )
-        await self._db.latest_child_location.create_index("childId", unique=True)
-        await self._db.device_telemetry.create_index("messageId", unique=True)
+        await self._db.latest_child_location.create_index(
+            "childId",
+            unique=True,
+            partialFilterExpression={"childId": {"$type": "string"}},
+        )
+        await self._db.device_telemetry.create_index(
+            "messageId",
+            unique=True,
+            partialFilterExpression={"messageId": {"$type": "string"}},
+        )
         await self._db.device_telemetry.create_index(
             [("childDeviceId", ASCENDING), ("communicationTimestamp", DESCENDING)]
         )
