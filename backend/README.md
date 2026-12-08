@@ -45,6 +45,22 @@ The Docker command requires Docker Desktop to be running. The local Mosquitto
 configuration permits anonymous connections only for development. Production must use
 TLS, a broker username/password and a strong JWT secret.
 
+For an external EMQX TLS broker, create an ignored `backend/.env` with CLMS-prefixed
+settings (do not use the unprefixed variables from the standalone example):
+
+```dotenv
+CLMS_MQTT_ENABLED=true
+CLMS_MQTT_HOST=your-cluster.emqxsl.com
+CLMS_MQTT_PORT=8883
+CLMS_MQTT_TLS=true
+CLMS_MQTT_CA_CERT=certs/emqxsl-ca.crt
+CLMS_MQTT_USERNAME=replace-locally
+CLMS_MQTT_PASSWORD=replace-locally
+```
+
+The checked-in CA is a public DigiCert root certificate, not a client credential. Never
+commit the MQTT password. If a password is posted in chat, rotate it in EMQX before use.
+
 ## API summary
 
 All protected endpoints require `Authorization: Bearer <accessToken>`.
@@ -118,6 +134,11 @@ python scripts/simulate_device.py `
 Add `--sos` to send an emergency alert, or add `--transport mqtt` to publish through
 Mosquitto. Use the parent access token—not the device token—for location, alert and
 WebSocket reads.
+
+For TLS MQTT simulation, set `CLMS_MQTT_USERNAME`, `CLMS_MQTT_PASSWORD` and
+`CLMS_MQTT_CA_CERT=certs/emqxsl-ca.crt` in the terminal environment, then add
+`--transport mqtt --mqtt-host <host> --mqtt-port 8883 --mqtt-tls`. Keeping the password
+out of command-line arguments prevents it from being saved in shell history.
 
 If `CLMS_MONGODB_URL` is omitted, the API uses an in-memory location store for lightweight
 development/tests. Docker Compose configures persistent MongoDB automatically.

@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 from datetime import UTC, datetime
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -19,6 +20,9 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--api-url", default="http://localhost:8000/api/v1")
     parser.add_argument("--mqtt-host", default="localhost")
     parser.add_argument("--mqtt-port", type=int, default=1883)
+    parser.add_argument("--mqtt-tls", action="store_true")
+    parser.add_argument("--mqtt-username", default=os.getenv("CLMS_MQTT_USERNAME"))
+    parser.add_argument("--mqtt-ca-cert", default=os.getenv("CLMS_MQTT_CA_CERT"))
     return parser.parse_args()
 
 
@@ -63,7 +67,18 @@ def send_mqtt(args: argparse.Namespace, body: dict) -> None:
 
     event = "sos" if args.sos else "telemetry"
     topic = f"clms/devices/{args.device_id}/{event}"
-    single(topic, json.dumps(body), hostname=args.mqtt_host, port=args.mqtt_port, qos=1)
+    password = os.getenv("CLMS_MQTT_PASSWORD")
+    auth = {"username": args.mqtt_username, "password": password} if args.mqtt_username else None
+    tls = {"ca_certs": args.mqtt_ca_cert} if args.mqtt_tls else None
+    single(
+        topic,
+        json.dumps(body),
+        hostname=args.mqtt_host,
+        port=args.mqtt_port,
+        qos=1,
+        auth=auth,
+        tls=tls,
+    )
     print(f"Published {body['messageId']} to {topic}")
 
 

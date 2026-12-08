@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     mqtt_username: str | None = None
     mqtt_password: str | None = None
     mqtt_tls: bool = False
+    mqtt_ca_cert: str | None = None
     heartbeat_enabled: bool = False
     heartbeat_timeout_seconds: int = Field(default=10, ge=5, le=3600)
     heartbeat_check_seconds: int = Field(default=5, ge=1, le=300)

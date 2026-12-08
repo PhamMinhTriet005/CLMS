@@ -6,6 +6,7 @@ import logging
 import ssl
 from contextlib import suppress
 from datetime import timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 
@@ -25,6 +26,19 @@ from app.modules.realtime.ws import connection_manager
 from app.shared.time import utc_now_for_db
 
 logger = logging.getLogger(__name__)
+
+
+def create_mqtt_tls_context(tls_enabled: bool, ca_cert: str | None) -> ssl.SSLContext | None:
+    if not tls_enabled:
+        if ca_cert:
+            raise ValueError("MQTT CA certificate requires MQTT TLS to be enabled")
+        return None
+    if ca_cert:
+        certificate = Path(ca_cert).expanduser()
+        if not certificate.is_file():
+            raise FileNotFoundError(f"MQTT CA certificate was not found: {certificate}")
+        return ssl.create_default_context(cafile=str(certificate))
+    return ssl.create_default_context()
 
 
 class RealtimeWorkers:
@@ -49,6 +63,7 @@ class RealtimeWorkers:
     async def _mqtt_loop(self) -> None:
         import aiomqtt
 
+        tls_context = create_mqtt_tls_context(settings.mqtt_tls, settings.mqtt_ca_cert)
         while True:
             try:
                 kwargs = {
@@ -56,7 +71,7 @@ class RealtimeWorkers:
                     "port": settings.mqtt_port,
                     "username": settings.mqtt_username,
                     "password": settings.mqtt_password,
-                    "tls_context": ssl.create_default_context() if settings.mqtt_tls else None,
+                    "tls_context": tls_context,
                 }
                 async with aiomqtt.Client(**kwargs) as client:
                     await client.subscribe("clms/devices/+/telemetry", qos=1)
