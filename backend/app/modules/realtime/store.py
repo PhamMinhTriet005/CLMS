@@ -23,6 +23,13 @@ async def _ensure_sparse_unique_index(collection: Any, field: str, name: str) ->
     await collection.create_index(field, name=name, unique=True, sparse=True)
 
 
+async def _ensure_index(collection: Any, keys: list[tuple[str, int]], name: str) -> None:
+    indexes = await collection.index_information()
+    if any(list(definition.get("key", [])) == keys for definition in indexes.values()):
+        return
+    await collection.create_index(keys, name=name)
+
+
 class LocationStore(ABC):
     backend_name = "unknown"
 
@@ -109,8 +116,10 @@ class MongoLocationStore(LocationStore):
             "messageId",
             "uq_location_history_message_id",
         )
-        await self._db.location_history.create_index(
-            [("childId", ASCENDING), ("timestamp", DESCENDING)]
+        await _ensure_index(
+            self._db.location_history,
+            [("childId", ASCENDING), ("timestamp", DESCENDING)],
+            "ix_location_history_child_time",
         )
         await _ensure_sparse_unique_index(
             self._db.latest_child_location,
@@ -122,8 +131,10 @@ class MongoLocationStore(LocationStore):
             "messageId",
             "uq_device_telemetry_message_id",
         )
-        await self._db.device_telemetry.create_index(
-            [("childDeviceId", ASCENDING), ("communicationTimestamp", DESCENDING)]
+        await _ensure_index(
+            self._db.device_telemetry,
+            [("childDeviceId", ASCENDING), ("communicationTimestamp", DESCENDING)],
+            "ix_device_telemetry_device_time",
         )
 
     async def close(self) -> None:
