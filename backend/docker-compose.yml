@@ -1,0 +1,38 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: clms-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - clms_mongo_data:/data/db
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: clms-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  clms-backend:
+    build: .
+    container_name: clms-backend
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+      - mosquitto
+    ports:
+      - "8000:8000"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DB_NAME: clms_db
+      MQTT_ENABLED: "true"
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: "1883"
+      HEARTBEAT_TIMEOUT_SECONDS: "10.0"
+
+volumes:
+  clms_mongo_data:
