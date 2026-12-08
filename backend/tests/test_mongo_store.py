@@ -7,24 +7,32 @@ from app.modules.realtime.store import MongoLocationStore
 
 
 @pytest.mark.asyncio
-async def test_mongo_location_store_uses_partial_unique_indexes() -> None:
+async def test_mongo_location_store_repairs_legacy_nulls_and_uses_sparse_indexes() -> None:
     client = AsyncMongoMockClient(tz_aware=True)
     database = client.clms_test
+    await database.location_history.insert_many([{"messageId": None}, {"legacy": True}])
+    await database.latest_child_location.insert_many([{"childId": None}, {"legacy": True}])
+    await database.device_telemetry.insert_many([{"messageId": None}, {"legacy": True}])
+
     store = MongoLocationStore("mongodb://unused", "clms_test", client=client)
     await store.initialize()
 
     history_indexes = await database.location_history.index_information()
     latest_indexes = await database.latest_child_location.index_information()
     telemetry_indexes = await database.device_telemetry.index_information()
-    assert history_indexes["messageId_1"]["partialFilterExpression"] == {
-        "messageId": {"$type": "string"}
-    }
-    assert latest_indexes["childId_1"]["partialFilterExpression"] == {
-        "childId": {"$type": "string"}
-    }
-    assert telemetry_indexes["messageId_1"]["partialFilterExpression"] == {
-        "messageId": {"$type": "string"}
-    }
+    assert history_indexes["uq_location_history_message_id"]["unique"] is True
+    assert history_indexes["uq_location_history_message_id"]["sparse"] is True
+    assert latest_indexes["uq_latest_child_location_child_id"]["unique"] is True
+    assert latest_indexes["uq_latest_child_location_child_id"]["sparse"] is True
+    assert telemetry_indexes["uq_device_telemetry_message_id"]["unique"] is True
+    assert telemetry_indexes["uq_device_telemetry_message_id"]["sparse"] is True
+
+    legacy_history = await database.location_history.find({}).to_list(length=10)
+    legacy_latest = await database.latest_child_location.find({}).to_list(length=10)
+    legacy_telemetry = await database.device_telemetry.find({}).to_list(length=10)
+    assert all("messageId" not in document for document in legacy_history)
+    assert all("childId" not in document for document in legacy_latest)
+    assert all("messageId" not in document for document in legacy_telemetry)
     await store.close()
 
 

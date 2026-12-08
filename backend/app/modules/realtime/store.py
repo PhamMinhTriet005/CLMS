@@ -6,6 +6,23 @@ from typing import Any
 from pymongo import ASCENDING, DESCENDING
 
 
+async def _ensure_sparse_unique_index(collection: Any, field: str, name: str) -> None:
+    # Older import scripts wrote explicit null values. MongoDB includes null in a
+    # unique index, so normalize those values to a missing field before indexing.
+    await collection.update_many({field: None}, {"$unset": {field: ""}})
+
+    expected_key = [(field, ASCENDING)]
+    indexes = await collection.index_information()
+    for index_name, definition in indexes.items():
+        if list(definition.get("key", [])) != expected_key:
+            continue
+        if definition.get("unique") is True and definition.get("sparse") is True:
+            return
+        await collection.drop_index(index_name)
+
+    await collection.create_index(field, name=name, unique=True, sparse=True)
+
+
 class LocationStore(ABC):
     backend_name = "unknown"
 
@@ -87,23 +104,23 @@ class MongoLocationStore(LocationStore):
 
     async def initialize(self) -> None:
         await self._client.admin.command("ping")
-        await self._db.location_history.create_index(
+        await _ensure_sparse_unique_index(
+            self._db.location_history,
             "messageId",
-            unique=True,
-            partialFilterExpression={"messageId": {"$type": "string"}},
+            "uq_location_history_message_id",
         )
         await self._db.location_history.create_index(
             [("childId", ASCENDING), ("timestamp", DESCENDING)]
         )
-        await self._db.latest_child_location.create_index(
+        await _ensure_sparse_unique_index(
+            self._db.latest_child_location,
             "childId",
-            unique=True,
-            partialFilterExpression={"childId": {"$type": "string"}},
+            "uq_latest_child_location_child_id",
         )
-        await self._db.device_telemetry.create_index(
+        await _ensure_sparse_unique_index(
+            self._db.device_telemetry,
             "messageId",
-            unique=True,
-            partialFilterExpression={"messageId": {"$type": "string"}},
+            "uq_device_telemetry_message_id",
         )
         await self._db.device_telemetry.create_index(
             [("childDeviceId", ASCENDING), ("communicationTimestamp", DESCENDING)]
