@@ -1,3 +1,5 @@
+"""Realtime telemetry validation, geofencing, SOS handling, and alert dispatch."""
+
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +21,12 @@ from app.db.models import (
     PolygonSafeZoneVertex,
     SafeZone,
 )
-from app.modules.realtime.geofence import circle_votes, haversine_distance, polygon_votes
+from app.modules.realtime.geofence import (
+    GeofenceEvaluation,
+    evaluate_circle_zone,
+    evaluate_polygon_zone,
+    haversine_distance,
+)
 from app.modules.realtime.schemas import IngestionResponse, SosRequest, TelemetryRequest
 from app.modules.realtime.store import LocationStore
 from app.modules.realtime.ws import ParentConnectionManager
@@ -29,6 +36,7 @@ from app.shared.time import utc_now_for_db
 def authenticate_device(
     db: Session, child_id: str, device_id: str, token: str | None
 ) -> ChildTrackingDevice:
+    """Verify device status, child ownership, and Argon2id device token."""
     if not token:
         raise ApiError(401, "DEVICE_TOKEN_REQUIRED", "A device token is required")
     device = db.get(ChildTrackingDevice, device_id)
@@ -40,6 +48,56 @@ def authenticate_device(
     ):
         raise ApiError(401, "INVALID_DEVICE_CREDENTIALS", "The device credentials are invalid")
     return device
+
+
+def get_active_parent_ids(db: Session, child_id: str) -> list[str]:
+    """Return parent IDs with active authorization to view `child_id`."""
+    return list(
+        db.scalars(
+            select(ParentChildAccess.parent_id).where(
+                ParentChildAccess.child_id == child_id,
+                ParentChildAccess.access_status == "ACTIVE",
+            )
+        )
+    )
+
+
+def create_alert(
+    db: Session,
+    child_id: str,
+    device_id: str | None,
+    alert_type: str,
+    details: dict[str, Any],
+    zone_id: str | None = None,
+) -> AlertEvent:
+    """Stage a new `AlertEvent` row in the database session."""
+    alert = AlertEvent(
+        child_id=child_id,
+        child_device_id=device_id,
+        zone_id=zone_id,
+        alert_type=alert_type,
+        details=details,
+    )
+    db.add(alert)
+    db.flush()
+    return alert
+
+
+def build_alert_event(alert: AlertEvent) -> dict[str, Any]:
+    """Serialize an `AlertEvent` into the WebSocket `alert.created` envelope."""
+    return {
+        "type": "alert.created",
+        "data": {
+            "alertId": alert.alert_id,
+            "childId": alert.child_id,
+            "deviceId": alert.child_device_id,
+            "zoneId": alert.zone_id,
+            "alertType": alert.alert_type,
+            "alertStatus": alert.alert_status,
+            "occurredAt": alert.occurred_at.isoformat() if alert.occurred_at else None,
+            "details": alert.details,
+        },
+    }
 
 
 def _validate_hmac(payload: TelemetryRequest) -> None:
@@ -63,21 +121,93 @@ def _validate_hmac(payload: TelemetryRequest) -> None:
         raise ApiError(401, "INVALID_SIGNATURE", "Telemetry signature is invalid")
 
 
-def _validate_location(payload: TelemetryRequest, previous: dict[str, Any] | None) -> None:
+async def _record_and_broadcast_uncertainty(
+    db: Session,
+    manager: ParentConnectionManager,
+    payload: TelemetryRequest,
+    reason_code: str,
+    message: str,
+) -> None:
+    """Record a throttled SR2 `LOCATION_UNCERTAIN` alert and notify parents."""
+    existing_open = db.scalar(
+        select(AlertEvent).where(
+            AlertEvent.child_device_id == payload.device_id,
+            AlertEvent.alert_type == "LOCATION_UNCERTAIN",
+            AlertEvent.alert_status != "RESOLVED",
+        )
+    )
+    parent_ids = get_active_parent_ids(db, payload.child_id)
+    alert: AlertEvent | None = None
+    if existing_open is None:
+        alert = create_alert(
+            db,
+            payload.child_id,
+            payload.device_id,
+            "LOCATION_UNCERTAIN",
+            {
+                "reasonCode": reason_code,
+                "message": message,
+                "messageId": payload.message_id,
+                "accuracyMeters": payload.location.accuracy_meters,
+            },
+        )
+        db.commit()
+
+    await manager.broadcast(
+        parent_ids,
+        {
+            "type": "location.uncertain",
+            "data": {
+                "childId": payload.child_id,
+                "deviceId": payload.device_id,
+                "timestamp": payload.timestamp.isoformat(),
+                "reasonCode": reason_code,
+                "message": message,
+            },
+        },
+    )
+    if alert is not None:
+        await manager.broadcast(parent_ids, build_alert_event(alert))
+
+
+async def _validate_location(
+    db: Session,
+    manager: ParentConnectionManager,
+    payload: TelemetryRequest,
+    previous: dict[str, Any] | None,
+) -> None:
     now = datetime.now(UTC)
     if payload.timestamp < now - timedelta(seconds=settings.telemetry_max_age_seconds):
         raise ApiError(422, "STALE_TELEMETRY", "Telemetry timestamp is too old")
     if payload.timestamp > now + timedelta(seconds=settings.telemetry_future_skew_seconds):
         raise ApiError(422, "FUTURE_TELEMETRY", "Telemetry timestamp is too far in the future")
+
     if payload.location.accuracy_meters > settings.telemetry_max_accuracy_meters:
+        await _record_and_broadcast_uncertainty(
+            db,
+            manager,
+            payload,
+            "GPS_ACCURACY_TOO_LOW",
+            "GPS accuracy is outside the accepted limit",
+        )
         raise ApiError(422, "GPS_ACCURACY_TOO_LOW", "GPS accuracy is outside the accepted limit")
+
     if (
         payload.location.speed_mps is not None
         and payload.location.speed_mps > settings.telemetry_max_speed_mps
     ):
+        await _record_and_broadcast_uncertainty(
+            db,
+            manager,
+            payload,
+            "GPS_SPEED_IMPLAUSIBLE",
+            "Reported device speed is implausible",
+        )
         raise ApiError(422, "GPS_SPEED_IMPLAUSIBLE", "Reported device speed is implausible")
+
     if previous and payload.timestamp < previous["timestamp"]:
         raise ApiError(409, "OUT_OF_ORDER_TELEMETRY", "Telemetry is older than the latest location")
+
     if previous and payload.timestamp > previous["timestamp"]:
         coordinates = previous["location"]["coordinates"]
         distance = haversine_distance(
@@ -86,12 +216,38 @@ def _validate_location(payload: TelemetryRequest, previous: dict[str, Any] | Non
         )
         elapsed = (payload.timestamp - previous["timestamp"]).total_seconds()
         if elapsed > 0 and distance / elapsed > settings.telemetry_max_speed_mps:
+            await _record_and_broadcast_uncertainty(
+                db,
+                manager,
+                payload,
+                "GPS_JUMP_DETECTED",
+                "Location jump exceeds the accepted speed",
+            )
             raise ApiError(422, "GPS_JUMP_DETECTED", "Location jump exceeds the accepted speed")
 
+        # Self-monitoring cross-check: stationary accelerometer with sudden large jump.
+        if (
+            payload.device_status.activity == "STILL"
+            and elapsed <= 5
+            and distance > max(50.0, payload.location.accuracy_meters * 2.5)
+        ):
+            await _record_and_broadcast_uncertainty(
+                db,
+                manager,
+                payload,
+                "MOTION_GPS_MISMATCH",
+                "GPS shifted rapidly while device reported stationary motion state",
+            )
+            raise ApiError(
+                422,
+                "GPS_JUMP_DETECTED",
+                "Location jump conflicts with stationary motion state",
+            )
 
-def _zone_states(
+
+def _evaluate_zones(
     db: Session, child_id: str, latitude: float, longitude: float
-) -> tuple[dict[str, bool], dict[str, list[bool]]]:
+) -> tuple[dict[str, str], dict[str, list[bool]], dict[str, GeofenceEvaluation], bool]:
     zones = list(
         db.scalars(
             select(SafeZone).where(
@@ -100,19 +256,28 @@ def _zone_states(
             )
         )
     )
-    states: dict[str, bool] = {}
+    states: dict[str, str] = {}
     votes_by_zone: dict[str, list[bool]] = {}
+    evaluations: dict[str, GeofenceEvaluation] = {}
+    any_disagreement = False
     point = (latitude, longitude)
+
     for zone in zones:
         if zone.zone_type == "CIRCLE":
             circle = db.get(CircularSafeZone, zone.zone_id)
             if circle is None:
-                continue
-            inside, votes = circle_votes(
-                point,
-                (float(circle.center_latitude), float(circle.center_longitude)),
-                float(circle.radius_meters),
-            )
+                evaluation = GeofenceEvaluation(
+                    verdict="UNCERTAIN",
+                    votes=[],
+                    disagreement=False,
+                    invalid_reason="MISSING_CIRCLE_GEOMETRY",
+                )
+            else:
+                evaluation = evaluate_circle_zone(
+                    point,
+                    (float(circle.center_latitude), float(circle.center_longitude)),
+                    float(circle.radius_meters),
+                )
         else:
             vertices = list(
                 db.scalars(
@@ -121,60 +286,37 @@ def _zone_states(
                     .order_by(PolygonSafeZoneVertex.vertex_number)
                 )
             )
-            inside, votes = polygon_votes(
+            evaluation = evaluate_polygon_zone(
                 point,
                 [(float(vertex.latitude), float(vertex.longitude)) for vertex in vertices],
             )
-        states[zone.zone_id] = inside
-        votes_by_zone[zone.zone_id] = votes
-    return states, votes_by_zone
+
+        states[zone.zone_id] = evaluation.verdict
+        votes_by_zone[zone.zone_id] = evaluation.boolean_votes
+        evaluations[zone.zone_id] = evaluation
+        if evaluation.disagreement:
+            any_disagreement = True
+
+    return states, votes_by_zone, evaluations, any_disagreement
 
 
-def _parent_ids(db: Session, child_id: str) -> list[str]:
-    return list(
-        db.scalars(
-            select(ParentChildAccess.parent_id).where(
-                ParentChildAccess.child_id == child_id,
-                ParentChildAccess.access_status == "ACTIVE",
-            )
-        )
-    )
+def _overall_geofence_status(zone_states: dict[str, str]) -> str:
+    if not zone_states:
+        return "NOT_CONFIGURED"
+    values = set(zone_states.values())
+    if "UNCERTAIN" in values:
+        return "UNKNOWN"
+    if "INSIDE" in values:
+        return "INSIDE"
+    return "OUTSIDE"
 
 
-def create_alert(
-    db: Session,
-    child_id: str,
-    device_id: str | None,
-    alert_type: str,
-    details: dict[str, Any],
-    zone_id: str | None = None,
-) -> AlertEvent:
-    alert = AlertEvent(
-        child_id=child_id,
-        child_device_id=device_id,
-        zone_id=zone_id,
-        alert_type=alert_type,
-        details=details,
-    )
-    db.add(alert)
-    db.flush()
-    return alert
-
-
-def _alert_payload(alert: AlertEvent) -> dict[str, Any]:
-    return {
-        "type": "alert.created",
-        "data": {
-            "alertId": alert.alert_id,
-            "childId": alert.child_id,
-            "deviceId": alert.child_device_id,
-            "zoneId": alert.zone_id,
-            "alertType": alert.alert_type,
-            "alertStatus": alert.alert_status,
-            "occurredAt": alert.occurred_at.isoformat() if alert.occurred_at else None,
-            "details": alert.details,
-        },
-    }
+def _coerce_zone_state(value: Any) -> str:
+    if isinstance(value, bool):
+        return "INSIDE" if value else "OUTSIDE"
+    if isinstance(value, str):
+        return value
+    return "UNCERTAIN"
 
 
 async def ingest_telemetry(
@@ -184,15 +326,19 @@ async def ingest_telemetry(
     payload: TelemetryRequest,
     header_token: str | None = None,
 ) -> IngestionResponse:
+    """Validate, persist, geofence-evaluate, and broadcast a 1-second telemetry update."""
     device = authenticate_device(
         db, payload.child_id, payload.device_id, header_token or payload.device_token
     )
     _validate_hmac(payload)
     previous = await store.get_latest(payload.child_id)
-    _validate_location(payload, previous)
-    zone_states, zone_votes = _zone_states(
+    await _validate_location(db, manager, payload, previous)
+
+    zone_states, zone_votes, evaluations, voter_disagreement = _evaluate_zones(
         db, payload.child_id, payload.location.latitude, payload.location.longitude
     )
+    geofence_status = _overall_geofence_status(zone_states)
+
     document = {
         "messageId": payload.message_id,
         "childId": payload.child_id,
@@ -211,6 +357,7 @@ async def ingest_telemetry(
         "activity": payload.device_status.activity,
         "zoneStates": zone_states,
         "geofenceVotes": zone_votes,
+        "voterDisagreement": voter_disagreement,
     }
     if not await store.save_telemetry(document):
         return IngestionResponse(
@@ -221,20 +368,56 @@ async def ingest_telemetry(
 
     alerts: list[AlertEvent] = []
     previous_states = previous.get("zoneStates", {}) if previous else {}
-    for zone_id, is_inside in zone_states.items():
-        if zone_id not in previous_states or previous_states[zone_id] == is_inside:
+    for zone_id, verdict in zone_states.items():
+        evaluation = evaluations[zone_id]
+        if verdict == "UNCERTAIN":
+            existing_invalid = db.scalar(
+                select(AlertEvent).where(
+                    AlertEvent.child_id == payload.child_id,
+                    AlertEvent.zone_id == zone_id,
+                    AlertEvent.alert_type == "SAFE_ZONE_INVALID",
+                    AlertEvent.alert_status != "RESOLVED",
+                )
+            )
+            if existing_invalid is None:
+                alerts.append(
+                    create_alert(
+                        db,
+                        payload.child_id,
+                        payload.device_id,
+                        "SAFE_ZONE_INVALID",
+                        {
+                            "reason": evaluation.invalid_reason or "UNCERTAIN_EVALUATION",
+                            "geofenceVotes": zone_votes[zone_id],
+                        },
+                        zone_id,
+                    )
+                )
             continue
-        alert_type = "ZONE_ENTRY" if is_inside else "ZONE_EXIT"
+
+        if zone_id not in previous_states:
+            continue
+        prev_verdict = _coerce_zone_state(previous_states[zone_id])
+        if prev_verdict == verdict or prev_verdict == "UNCERTAIN":
+            continue
+        alert_type = "ZONE_ENTRY" if verdict == "INSIDE" else "ZONE_EXIT"
         alerts.append(
             create_alert(
                 db,
                 payload.child_id,
                 payload.device_id,
                 alert_type,
-                {"messageId": payload.message_id, "geofenceVotes": zone_votes[zone_id]},
+                {
+                    "messageId": payload.message_id,
+                    "geofenceVotes": zone_votes[zone_id],
+                    "disagreement": evaluation.disagreement,
+                    "latitude": payload.location.latitude,
+                    "longitude": payload.location.longitude,
+                },
                 zone_id,
             )
         )
+
     battery_level = payload.device_status.battery_level
     low_battery_alerts = list(
         db.scalars(
@@ -259,21 +442,24 @@ async def ingest_telemetry(
         elif battery_level > 15:
             for alert in low_battery_alerts:
                 alert.alert_status = "RESOLVED"
+
     device.last_seen_at = utc_now_for_db()
-    offline_alerts = list(
-        db.scalars(
-            select(AlertEvent).where(
-                AlertEvent.child_device_id == payload.device_id,
-                AlertEvent.alert_type == "DEVICE_OFFLINE",
-                AlertEvent.alert_status != "RESOLVED",
+    for resolved_type in ("DEVICE_OFFLINE", "LOCATION_UNCERTAIN"):
+        open_alerts = list(
+            db.scalars(
+                select(AlertEvent).where(
+                    AlertEvent.child_device_id == payload.device_id,
+                    AlertEvent.alert_type == resolved_type,
+                    AlertEvent.alert_status != "RESOLVED",
+                )
             )
         )
-    )
-    for alert in offline_alerts:
-        alert.alert_status = "RESOLVED"
+        for alert in open_alerts:
+            alert.alert_status = "RESOLVED"
+
     db.commit()
 
-    parent_ids = _parent_ids(db, payload.child_id)
+    parent_ids = get_active_parent_ids(db, payload.child_id)
     await manager.broadcast(
         parent_ids,
         {
@@ -284,11 +470,23 @@ async def ingest_telemetry(
                 "timestamp": payload.timestamp.isoformat(),
                 "latitude": payload.location.latitude,
                 "longitude": payload.location.longitude,
+                "accuracyMeters": payload.location.accuracy_meters,
+                "speedMps": payload.location.speed_mps,
+                "altitudeMeters": payload.location.altitude_meters,
+                "batteryLevel": payload.device_status.battery_level,
+                "networkStatus": payload.device_status.network_status.value,
+                "activity": payload.device_status.activity,
+                "source": payload.location.source.value,
+                "zoneStates": zone_states,
+                "geofenceStatus": geofence_status,
+                "geofenceVotes": zone_votes,
+                "voterDisagreement": voter_disagreement,
             },
         },
     )
     for alert in alerts:
-        await manager.broadcast(parent_ids, _alert_payload(alert))
+        await manager.broadcast(parent_ids, build_alert_event(alert))
+
     return IngestionResponse(
         messageId=payload.message_id,
         accepted=True,
@@ -303,6 +501,7 @@ async def ingest_sos(
     payload: SosRequest,
     header_token: str | None = None,
 ) -> AlertEvent:
+    """Process a high-priority SOS event idempotently and alert all active parents."""
     device = authenticate_device(
         db, payload.child_id, payload.device_id, header_token or payload.device_token
     )
@@ -315,6 +514,7 @@ async def ingest_sos(
     )
     if existing is not None:
         return existing
+
     device.last_seen_at = utc_now_for_db()
     details: dict[str, Any] = {
         "messageId": payload.message_id,
@@ -328,20 +528,36 @@ async def ingest_sos(
         }
     alert = create_alert(db, payload.child_id, payload.device_id, "SOS", details)
     db.commit()
-    await manager.broadcast(_parent_ids(db, payload.child_id), _alert_payload(alert))
+    await manager.broadcast(get_active_parent_ids(db, payload.child_id), build_alert_event(alert))
     return alert
 
 
 def location_response(document: dict[str, Any]) -> dict[str, Any]:
+    """Convert a MongoDB/in-memory location document into the API response dictionary."""
     coordinates = document["location"]["coordinates"]
+    raw_states = document.get("zoneStates") or {}
+    normalized_states = {
+        zone_id: _coerce_zone_state(value) for zone_id, value in raw_states.items()
+    }
+    timestamp: datetime = document["timestamp"]
+    ts_utc = timestamp if timestamp.tzinfo else timestamp.replace(tzinfo=UTC)
+    age_seconds = (datetime.now(UTC) - ts_utc).total_seconds()
     return {
         "childId": document["childId"],
         "deviceId": document["childDeviceId"],
-        "timestamp": document["timestamp"],
+        "timestamp": ts_utc,
         "latitude": coordinates[1],
         "longitude": coordinates[0],
         "accuracyMeters": document["accuracy"],
+        "speedMps": document.get("speed"),
+        "altitudeMeters": document.get("altitude"),
         "batteryLevel": document.get("batteryLevel"),
         "networkStatus": document.get("networkStatus"),
+        "activity": document.get("activity"),
         "source": document["locationSource"],
+        "zoneStates": normalized_states or None,
+        "geofenceStatus": _overall_geofence_status(normalized_states),
+        "geofenceVotes": document.get("geofenceVotes"),
+        "voterDisagreement": document.get("voterDisagreement"),
+        "isStale": age_seconds > settings.heartbeat_timeout_seconds,
     }

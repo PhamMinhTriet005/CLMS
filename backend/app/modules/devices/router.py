@@ -1,3 +1,5 @@
+"""Tracking device and pairing endpoints."""
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -34,6 +36,7 @@ def register(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[DeviceRegistrationResponse]:
+    """Register a child tracking device and return its one-time device token."""
     return DataResponse(data=register_device(db, parent.parent_id, child_id, payload))
 
 
@@ -43,6 +46,7 @@ def devices(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[list[DeviceResponse]]:
+    """List tracking devices for a child."""
     return DataResponse(data=list_devices(db, parent.parent_id, child_id))
 
 
@@ -57,6 +61,7 @@ def pair(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[PairingResponse]:
+    """Pair a child tracking device with the authenticated parent."""
     return DataResponse(data=pair_device(db, parent.parent_id, child_id, device_id))
 
 
@@ -66,6 +71,7 @@ def pairings(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[list[PairingResponse]]:
+    """List device pairings for a child."""
     return DataResponse(data=list_pairings(db, parent.parent_id, child_id))
 
 
@@ -75,6 +81,7 @@ def unpair(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[MessageResponse]:
+    """Unpair an active parent-device pairing."""
     unpair_device(db, parent.parent_id, pairing_id)
     return DataResponse(data=MessageResponse(message="Device unpaired"))
 
@@ -88,5 +95,6 @@ def revoke(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[MessageResponse]:
+    """Revoke a child tracking device."""
     revoke_device(db, parent.parent_id, child_id, device_id)
     return DataResponse(data=MessageResponse(message="Device revoked"))

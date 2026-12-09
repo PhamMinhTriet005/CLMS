@@ -1,3 +1,5 @@
+"""Tracking device registration, pairing, and revocation services."""
+
 import hashlib
 import secrets
 
@@ -23,6 +25,7 @@ def register_device(
     child_id: str,
     payload: DeviceRegisterRequest,
 ) -> DeviceRegistrationResponse:
+    """Register a child device, issue a one-time token, and pair it to the caller."""
     require_child_access(db, parent_id, child_id, {"GUARDIAN"})
     identifier_hash = _identifier_digest(payload.identifier)
     if db.scalar(
@@ -36,6 +39,7 @@ def register_device(
     device = ChildTrackingDevice(
         child_id=child_id,
         device_type=payload.device_type,
+        device_name=payload.device_name,
         identifier_hash=identifier_hash,
         credential_hash=hash_secret(token),
         credential_reference=hashlib.sha256(token.encode()).hexdigest()[:12],
@@ -56,6 +60,7 @@ def register_device(
 
 
 def list_devices(db: Session, parent_id: str, child_id: str) -> list[ChildTrackingDevice]:
+    """List all tracking devices bound to `child_id`."""
     require_child_access(db, parent_id, child_id)
     return list(
         db.scalars(
@@ -67,6 +72,7 @@ def list_devices(db: Session, parent_id: str, child_id: str) -> list[ChildTracki
 
 
 def pair_device(db: Session, parent_id: str, child_id: str, device_id: str) -> ChildDevicePairing:
+    """Pair an active tracking device with the requesting guardian."""
     require_child_access(db, parent_id, child_id, {"GUARDIAN"})
     device = db.get(ChildTrackingDevice, device_id)
     if device is None or device.child_id != child_id:
@@ -97,6 +103,7 @@ def pair_device(db: Session, parent_id: str, child_id: str, device_id: str) -> C
 
 
 def list_pairings(db: Session, parent_id: str, child_id: str) -> list[ChildDevicePairing]:
+    """List pairing history for a child."""
     require_child_access(db, parent_id, child_id)
     return list(
         db.scalars(
@@ -108,6 +115,7 @@ def list_pairings(db: Session, parent_id: str, child_id: str) -> list[ChildDevic
 
 
 def unpair_device(db: Session, actor_parent_id: str, pairing_id: str) -> None:
+    """Deactivate an active parent-device pairing."""
     pairing = db.get(ChildDevicePairing, pairing_id)
     if pairing is None or pairing.pairing_status != "ACTIVE":
         raise ApiError(404, "PAIRING_NOT_FOUND", "An active pairing was not found")
@@ -120,6 +128,7 @@ def unpair_device(db: Session, actor_parent_id: str, pairing_id: str) -> None:
 
 
 def revoke_device(db: Session, parent_id: str, child_id: str, device_id: str) -> None:
+    """Revoke a child tracking device and unpair all active pairings."""
     require_child_access(db, parent_id, child_id, {"GUARDIAN"})
     device = db.get(ChildTrackingDevice, device_id)
     if device is None or device.child_id != child_id:

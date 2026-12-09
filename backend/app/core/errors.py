@@ -1,3 +1,5 @@
+"""Structured API error definitions and FastAPI exception handlers."""
+
 from typing import Any
 
 from fastapi import Request
@@ -7,18 +9,22 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 
 
 class ApiError(Exception):
+    """Domain or HTTP-layer error serialized into the standard error envelope."""
+
     def __init__(
         self,
         status_code: int,
         code: str,
         message: str,
         details: Any | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.details = details
+        self.headers = headers
 
 
 def _trace_id(request: Request) -> str | None:
@@ -26,8 +32,10 @@ def _trace_id(request: Request) -> str | None:
 
 
 async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
+    """Serialize `ApiError` exceptions into the standard error payload."""
     return JSONResponse(
         status_code=exc.status_code,
+        headers=exc.headers,
         content={
             "error": {
                 "code": exc.code,
@@ -40,6 +48,7 @@ async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
 
 
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Serialize Pydantic validation failures into `VALIDATION_ERROR` responses."""
     details = []
     for error in exc.errors():
         serializable_error = dict(error)
@@ -63,6 +72,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
 
 async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
+    """Handle SQL integrity constraint violations uniformly."""
     return JSONResponse(
         status_code=409,
         content={
@@ -77,6 +87,7 @@ async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSON
 
 
 async def database_error_handler(request: Request, exc: DBAPIError) -> JSONResponse:
+    """Handle transient database connectivity failures uniformly."""
     return JSONResponse(
         status_code=503,
         content={

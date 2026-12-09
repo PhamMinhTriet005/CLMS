@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.config import settings
+from app.core.rate_limit import device_rate_limiter
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -16,6 +17,13 @@ def isolate_external_services(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings, "mongodb_url", None)
     monkeypatch.setattr(settings, "mqtt_enabled", False)
     monkeypatch.setattr(settings, "heartbeat_enabled", False)
+    monkeypatch.setattr(settings, "enforce_mfa_for_zones", False)
+    monkeypatch.setattr(settings, "telemetry_rate_limit_enabled", True)
+    monkeypatch.setattr(settings, "telemetry_rate_limit_per_second", 2.0)
+    monkeypatch.setattr(settings, "telemetry_rate_burst", 4)
+    device_rate_limiter.reset()
+    yield
+    device_rate_limiter.reset()
 
 
 @pytest.fixture

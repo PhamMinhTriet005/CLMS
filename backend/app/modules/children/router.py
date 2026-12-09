@@ -1,3 +1,5 @@
+"""Child management, invitations, and parent-child access endpoints."""
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -10,6 +12,7 @@ from app.modules.children.schemas import (
     ChildCreateRequest,
     ChildResponse,
     ChildUpdateRequest,
+    InvitationResponse,
 )
 from app.modules.children.service import (
     accept_invitation,
@@ -18,6 +21,7 @@ from app.modules.children.service import (
     invite_parent,
     list_access,
     list_children,
+    list_pending_invitations,
     revoke_access,
     update_child,
 )
@@ -32,6 +36,7 @@ def create(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[ChildResponse]:
+    """Create a child profile under the authenticated guardian."""
     return DataResponse(data=create_child(db, parent.parent_id, payload))
 
 
@@ -40,7 +45,17 @@ def list_for_parent(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[list[ChildResponse]]:
+    """List children accessible to the authenticated parent."""
     return DataResponse(data=list_children(db, parent.parent_id))
+
+
+@router.get("/invitations", response_model=DataResponse[list[InvitationResponse]])
+def pending_invitations(
+    parent: ParentAccount = Depends(get_current_parent),
+    db: Session = Depends(get_db),
+) -> DataResponse[list[InvitationResponse]]:
+    """List pending child-access invitations for the authenticated parent."""
+    return DataResponse(data=list_pending_invitations(db, parent.parent_id))
 
 
 @router.get("/{child_id}", response_model=DataResponse[ChildResponse])
@@ -49,6 +64,7 @@ def detail(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[ChildResponse]:
+    """Get details for an accessible child."""
     return DataResponse(data=get_child(db, parent.parent_id, child_id))
 
 
@@ -59,6 +75,7 @@ def update(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[ChildResponse]:
+    """Update a child's profile."""
     return DataResponse(data=update_child(db, parent.parent_id, child_id, payload))
 
 
@@ -73,6 +90,7 @@ def invite(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[AccessResponse]:
+    """Invite another parent account to access a child."""
     return DataResponse(data=invite_parent(db, parent.parent_id, child_id, payload))
 
 
@@ -82,6 +100,7 @@ def access_list(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[list[AccessResponse]]:
+    """List parent access links for a child."""
     return DataResponse(data=list_access(db, parent.parent_id, child_id))
 
 
@@ -91,6 +110,7 @@ def accept(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[AccessResponse]:
+    """Accept a pending invitation for the given child."""
     return DataResponse(data=accept_invitation(db, parent.parent_id, child_id))
 
 
@@ -104,5 +124,6 @@ def revoke(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[MessageResponse]:
+    """Revoke a parent's access to a child."""
     revoke_access(db, parent.parent_id, child_id, target_parent_id)
     return DataResponse(data=MessageResponse(message="Parent-child access revoked"))

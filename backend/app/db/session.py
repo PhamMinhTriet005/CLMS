@@ -1,3 +1,5 @@
+"""SQLAlchemy engine and per-request database session dependency."""
+
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
@@ -10,6 +12,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_db() -> Generator[Session, None, None]:
+    """Yield a scoped SQLAlchemy session and roll back on unhandled errors."""
     db = SessionLocal()
     try:
         yield db

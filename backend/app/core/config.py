@@ -1,3 +1,5 @@
+"""Application configuration loaded from environment variables and `.env`."""
+
 from functools import lru_cache
 
 from pydantic import Field
@@ -5,12 +7,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Typed CLMS backend settings prefixed with `CLMS_`."""
+
     app_name: str = "CLMS Core API"
     api_prefix: str = "/api/v1"
     database_url: str = "mysql+pymysql://clms:clms@localhost:3306/clms?charset=utf8mb4"
     jwt_secret: str = Field(default="local-development-secret-change-before-deploy", min_length=32)
     access_token_minutes: int = Field(default=15, ge=1, le=1440)
-    cors_origins: str = "http://localhost:3000,http://localhost:5173"
+    cors_origins: str = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173"
     mongodb_url: str | None = None
     mongodb_database: str = "clms"
     mqtt_enabled: bool = False
@@ -28,6 +32,12 @@ class Settings(BaseSettings):
     telemetry_max_accuracy_meters: float = Field(default=100.0, gt=0, le=1000)
     telemetry_max_speed_mps: float = Field(default=70.0, gt=0, le=500)
     telemetry_hmac_secret: str | None = None
+    enforce_mfa_for_zones: bool = False
+    mfa_token_minutes: int = Field(default=10, ge=1, le=120)
+    mfa_encryption_key: str | None = None
+    telemetry_rate_limit_enabled: bool = True
+    telemetry_rate_limit_per_second: float = Field(default=2.0, gt=0, le=100)
+    telemetry_rate_burst: int = Field(default=4, ge=1, le=200)
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -37,11 +47,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
+        """Return normalized CORS origin URLs."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache
 def get_settings() -> Settings:
+    """Return cached application settings."""
     return Settings()
 
 

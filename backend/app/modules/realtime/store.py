@@ -1,3 +1,5 @@
+"""Location history and latest-location persistence backends (MongoDB & in-memory)."""
+
 from abc import ABC, abstractmethod
 from copy import deepcopy
 from datetime import datetime
@@ -31,30 +33,40 @@ async def _ensure_index(collection: Any, keys: list[tuple[str, int]], name: str)
 
 
 class LocationStore(ABC):
+    """Abstract location storage interface supporting MongoDB and in-memory testing."""
+
     backend_name = "unknown"
 
     @abstractmethod
-    async def initialize(self) -> None: ...
+    async def initialize(self) -> None:
+        """Initialize connections and required indexes."""
 
     @abstractmethod
-    async def close(self) -> None: ...
+    async def close(self) -> None:
+        """Release underlying database connections."""
 
     @abstractmethod
-    async def healthcheck(self) -> bool: ...
+    async def healthcheck(self) -> bool:
+        """Return `True` if the storage backend is reachable."""
 
     @abstractmethod
-    async def save_telemetry(self, document: dict[str, Any]) -> bool: ...
+    async def save_telemetry(self, document: dict[str, Any]) -> bool:
+        """Persist telemetry idempotently by `messageId`, returning `False` on duplicate."""
 
     @abstractmethod
-    async def get_latest(self, child_id: str) -> dict[str, Any] | None: ...
+    async def get_latest(self, child_id: str) -> dict[str, Any] | None:
+        """Return the latest location document for `child_id`."""
 
     @abstractmethod
     async def get_history(
         self, child_id: str, start: datetime | None, end: datetime | None, limit: int
-    ) -> list[dict[str, Any]]: ...
+    ) -> list[dict[str, Any]]:
+        """Return descending timestamped location history for `child_id`."""
 
 
 class MemoryLocationStore(LocationStore):
+    """Deterministic in-memory location store used during unit and integration tests."""
+
     backend_name = "memory"
 
     def __init__(self) -> None:
@@ -63,15 +75,19 @@ class MemoryLocationStore(LocationStore):
         self._message_ids: set[str] = set()
 
     async def initialize(self) -> None:
+        """No-op initialization for in-memory store."""
         return None
 
     async def close(self) -> None:
+        """No-op cleanup for in-memory store."""
         return None
 
     async def healthcheck(self) -> bool:
+        """Always report healthy for the in-memory store."""
         return True
 
     async def save_telemetry(self, document: dict[str, Any]) -> bool:
+        """Store telemetry in memory unless `messageId` was already processed."""
         if document["messageId"] in self._message_ids:
             return False
         self._message_ids.add(document["messageId"])
@@ -83,12 +99,14 @@ class MemoryLocationStore(LocationStore):
         return True
 
     async def get_latest(self, child_id: str) -> dict[str, Any] | None:
+        """Return the latest stored document for `child_id`."""
         value = self._latest.get(child_id)
         return deepcopy(value) if value else None
 
     async def get_history(
         self, child_id: str, start: datetime | None, end: datetime | None, limit: int
     ) -> list[dict[str, Any]]:
+        """Return filtered historical telemetry sorted newest-first."""
         values = [item for item in self._history if item["childId"] == child_id]
         if start:
             values = [item for item in values if item["timestamp"] >= start]
@@ -99,6 +117,8 @@ class MemoryLocationStore(LocationStore):
 
 
 class MongoLocationStore(LocationStore):
+    """MongoDB Atlas / Motor persistence backend for location and telemetry documents."""
+
     backend_name = "mongodb"
 
     def __init__(self, url: str, database_name: str, client: Any | None = None) -> None:
@@ -110,6 +130,7 @@ class MongoLocationStore(LocationStore):
         self._db = self._client[database_name]
 
     async def initialize(self) -> None:
+        """Ping MongoDB and ensure required unique and query indexes exist."""
         await self._client.admin.command("ping")
         await _ensure_sparse_unique_index(
             self._db.location_history,
@@ -138,12 +159,15 @@ class MongoLocationStore(LocationStore):
         )
 
     async def close(self) -> None:
+        """Close the Motor client connection pool."""
         self._client.close()
 
     async def healthcheck(self) -> bool:
+        """Ping MongoDB and return `True` if responsive."""
         return bool((await self._client.admin.command("ping"))["ok"])
 
     async def save_telemetry(self, document: dict[str, Any]) -> bool:
+        """Insert location history idempotently and update telemetry & latest views."""
         from pymongo.errors import DuplicateKeyError
 
         history = deepcopy(document)
@@ -172,11 +196,13 @@ class MongoLocationStore(LocationStore):
         return True
 
     async def get_latest(self, child_id: str) -> dict[str, Any] | None:
+        """Fetch the latest location document for `child_id`."""
         return await self._db.latest_child_location.find_one({"childId": child_id}, {"_id": 0})
 
     async def get_history(
         self, child_id: str, start: datetime | None, end: datetime | None, limit: int
     ) -> list[dict[str, Any]]:
+        """Query location history for `child_id` sorted newest-first."""
         query: dict[str, Any] = {"childId": child_id}
         if start or end:
             query["timestamp"] = {}
