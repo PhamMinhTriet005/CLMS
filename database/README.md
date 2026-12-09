@@ -44,7 +44,7 @@ erDiagram
 
 ## Setup & Reset
 
-### Automated Reset (Recommended for Local Development)
+### Automated Reset (Local Development)
 
 Using the MySQL URL configured in `backend/.env`:
 

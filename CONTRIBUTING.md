@@ -6,11 +6,10 @@ All contributors must adhere to these engineering standards to maintain system d
 
 ## 1. Branching & Git Hygiene
 
-- **Protected branches**: Never push directly to `main`. Develop inside feature/task branches (e.g., `triet/hardcore`, `fe/<feature>`, `be/<feature>`, `db/<migration>`, `fix/<issue>`, `ops/<task>`).
+- **Protected branches**: Never push directly to `main`. Develop inside feature/task branches (e.g., `fe/<feature>`, `be/<feature>`, `db/<migration>`, `fix/<issue>`, `ops/<task>`).
 - **Never commit secrets or generated artifacts**:
   - `.env`, `node_modules/`, `frontend/dist/`, `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/` are excluded by [.gitignore](.gitignore).
-  - **AI artifacts**: Any AI planning notes, rules, or walkthroughs must stay in `.agent/` or `~/.agent/` and must **never** be committed or pushed to GitHub.
-- **Android Mobile App isolation**: The companion Android repository (`ChildrenLocationMonitoringSystem`) is maintained separately; verify REST/MQTT contract compatibility before modifying shared API shapes.
+- **Mobile client compatibility**: Keep REST and MQTT payload contracts backward compatible with the CLMS mobile app (Android) before modifying shared API schemas.
 
 ---
 
@@ -73,10 +72,10 @@ Examples:
 
 ---
 
-## 5. Pull Request / Milestone Checklist
+## 5. Pull Request Checklist
 
 - [ ] Code passes `ruff check`, `ruff format --check`, and `pytest` (backend)
 - [ ] Code passes `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build` (frontend)
-- [ ] Mobile App API/MQTT contracts remain 100% backward compatible
-- [ ] `git status` and `git ls-files` contain zero `.env`, `node_modules`, `dist`, `.venv`, or `.agent` files
-- [ ] Relevant README files updated for new endpoints, env vars, or workflows
+- [ ] Mobile app REST/MQTT contracts remain 100% backward compatible
+- [ ] `git status` and `git ls-files` contain zero `.env`, `node_modules`, `dist`, or `.venv` files
+- [ ] Relevant README files updated for new endpoints, environment variables, or workflows
