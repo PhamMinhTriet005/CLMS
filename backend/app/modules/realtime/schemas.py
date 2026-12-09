@@ -6,6 +6,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.shared.time import UtcDatetime
+
 
 class LocationSource(StrEnum):
     """Source sensor or fused provider used for a location reading."""
@@ -108,7 +110,7 @@ class LocationResponse(BaseModel):
 
     child_id: str = Field(alias="childId")
     child_device_id: str = Field(alias="deviceId")
-    timestamp: datetime
+    timestamp: UtcDatetime
     latitude: float
     longitude: float
     accuracy_meters: float = Field(alias="accuracyMeters")
@@ -136,7 +138,7 @@ class AlertResponse(BaseModel):
     zone_id: str | None = Field(alias="zoneId")
     alert_type: str = Field(alias="alertType")
     alert_status: str = Field(alias="alertStatus")
-    occurred_at: datetime = Field(alias="occurredAt")
+    occurred_at: UtcDatetime = Field(alias="occurredAt")
     details: dict[str, Any] | None = None
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)

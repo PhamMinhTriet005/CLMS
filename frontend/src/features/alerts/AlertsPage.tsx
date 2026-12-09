@@ -45,7 +45,7 @@ function alertCoords(alert: AlertEvent): {latitude: number; longitude: number} |
 
 /** Parent alerts management center supporting status, child, and type filtering. */
 export function AlertsPage() {
-  const {childrenList, alerts, acknowledgeAlert, resolveAlert} = useClms();
+  const {childrenList, allDevices, alerts, acknowledgeAlert, resolveAlert} = useClms();
   const {t} = useI18n();
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState(false);
@@ -79,6 +79,22 @@ export function AlertsPage() {
   };
 
   const openCount = alerts.filter((item) => item.alertStatus === 'OPEN').length;
+  const unresolvedFiltered = filteredAlerts.filter((item) => item.alertStatus !== 'RESOLVED');
+
+  async function handleResolveAll() {
+    if (unresolvedFiltered.length === 0) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await Promise.all(unresolvedFiltered.map((item) => resolveAlert(item.alertId)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to resolve all alerts.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <>
@@ -87,9 +103,21 @@ export function AlertsPage() {
           <h1>{t.alerts.title}</h1>
           <p>{t.alerts.subtitle}</p>
         </div>
-        <span className={`badge ${openCount > 0 ? 'badge-danger' : 'badge-success'}`}>
-          {openCount} {t.alerts.open}
-        </span>
+        <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
+          {unresolvedFiltered.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={busy}
+              onClick={() => void handleResolveAll()}
+            >
+              Resolve visible ({unresolvedFiltered.length})
+            </button>
+          )}
+          <span className={`badge ${openCount > 0 ? 'badge-danger' : 'badge-success'}`}>
+            {openCount} {t.alerts.open}
+          </span>
+        </div>
       </div>
 
       <div className="filter-toolbar">
@@ -160,6 +188,14 @@ export function AlertsPage() {
         ) : (
           filteredAlerts.map((alert) => {
             const child = childrenList.find((item) => item.childId === alert.childId);
+            const device = alert.deviceId
+              ? allDevices.find((item) => item.deviceId === alert.deviceId)
+              : undefined;
+            const deviceLabel = device
+              ? ` · ${device.deviceName || device.deviceType}`
+              : alert.deviceId
+                ? ` · ${alert.deviceId.slice(0, 8)}`
+                : '';
             const tone = alertTone(alert.alertType);
             const iconBg =
               tone === 'danger' ? '#FFF1F2' : tone === 'primary' ? '#EFF6FF' : '#FFFBEB';
@@ -187,7 +223,10 @@ export function AlertsPage() {
                     <strong style={{display: 'block', fontSize: '0.92rem'}}>
                       {alert.alertType} · {child?.fullName ?? alert.childId}
                     </strong>
-                    <span className="tiny muted">{formatDateTime(alert.occurredAt)}</span>
+                    <span className="tiny muted">
+                      {formatDateTime(alert.occurredAt)}
+                      {deviceLabel}
+                    </span>
                   </div>
                 </div>
 

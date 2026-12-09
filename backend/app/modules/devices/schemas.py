@@ -1,8 +1,8 @@
 """Pydantic schemas for child tracking devices and pairings."""
 
-from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.shared.time import OptionalUtcDatetime, UtcDatetime
 
 
 class DeviceRegisterRequest(BaseModel):
@@ -72,8 +72,8 @@ class DeviceResponse(BaseModel):
     device_type: str = Field(alias="deviceType")
     device_name: str | None = Field(default=None, alias="deviceName")
     device_status: str = Field(alias="deviceStatus")
-    registered_at: datetime = Field(alias="registeredAt")
-    last_seen_at: datetime | None = Field(default=None, alias="lastSeenAt")
+    registered_at: UtcDatetime = Field(alias="registeredAt")
+    last_seen_at: OptionalUtcDatetime = Field(default=None, alias="lastSeenAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -95,7 +95,7 @@ class PairingResponse(BaseModel):
     child_id: str = Field(alias="childId")
     child_device_id: str = Field(alias="deviceId")
     pairing_status: str = Field(alias="pairingStatus")
-    paired_at: datetime = Field(alias="pairedAt")
-    unpaired_at: datetime | None = Field(alias="unpairedAt")
+    paired_at: UtcDatetime = Field(alias="pairedAt")
+    unpaired_at: OptionalUtcDatetime = Field(alias="unpairedAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)

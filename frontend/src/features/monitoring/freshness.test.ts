@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import type {LocationPoint, SafeZone} from '../../types/clms';
-import {evaluateMonitoringState, GPS_FRESHNESS_LIMIT_MS} from './freshness';
+import {evaluateMonitoringState, GPS_FRESHNESS_LIMIT_MS, parseUtcTimestamp} from './freshness';
 
 const baseZone: SafeZone = {
   zoneId: 'zone-1',
@@ -62,5 +62,13 @@ describe('GPS freshness and geofence presentation', () => {
     const state = evaluateMonitoringState(null, baseZone, Date.now());
     expect(state.statusKey).toBe('no_data');
     expect(state.isFresh).toBe(false);
+  });
+
+  it('parses naive ISO timestamps as UTC instead of local timezone', () => {
+    const parsed = parseUtcTimestamp('2026-12-09T12:11:58');
+    expect(parsed?.getTime()).toBe(Date.UTC(2026, 11, 9, 12, 11, 58));
+
+    const parsedSpace = parseUtcTimestamp('2026-12-09 12:11:58.123456');
+    expect(parsedSpace?.toISOString()).toBe('2026-12-09T12:11:58.123Z');
   });
 });

@@ -1,11 +1,11 @@
 """Pydantic schemas for circular and four-point polygon safe zones."""
 
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.safe_zones.geometry import is_valid_quadrilateral
+from app.shared.time import UtcDatetime
 
 
 class Coordinate(BaseModel):
@@ -100,8 +100,8 @@ class SafeZoneResponse(BaseModel):
     configuration_version: int = Field(alias="configurationVersion")
     circle: CircleGeometry | None = None
     vertices: list[Coordinate] | None = None
-    created_at: datetime = Field(alias="createdAt")
-    updated_at: datetime = Field(alias="updatedAt")
+    created_at: UtcDatetime = Field(alias="createdAt")
+    updated_at: UtcDatetime = Field(alias="updatedAt")
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -116,6 +116,6 @@ class SafeZoneAuditResponse(BaseModel):
     action: str
     previous_configuration: dict | None = Field(alias="previousConfiguration")
     new_configuration: dict = Field(alias="newConfiguration")
-    occurred_at: datetime = Field(alias="occurredAt")
+    occurred_at: UtcDatetime = Field(alias="occurredAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)

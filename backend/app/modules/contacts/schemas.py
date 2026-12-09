@@ -1,8 +1,8 @@
 """Pydantic schemas for child emergency contacts."""
 
-from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.shared.time import UtcDatetime
 
 
 class EmergencyContactCreateRequest(BaseModel):
@@ -63,6 +63,6 @@ class EmergencyContactResponse(BaseModel):
     phone_number: str = Field(alias="phoneNumber")
     priority: int
     is_active: bool = Field(alias="isActive")
-    created_at: datetime = Field(alias="createdAt")
+    created_at: UtcDatetime = Field(alias="createdAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)

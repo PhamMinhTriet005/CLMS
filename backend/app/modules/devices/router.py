@@ -1,6 +1,6 @@
 """Tracking device and pairing endpoints."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_parent
@@ -47,11 +47,14 @@ def register_parent_owned(
 
 @router.get("/devices", response_model=DataResponse[list[DeviceResponse]])
 def all_devices(
+    include_revoked: bool = Query(default=False, alias="includeRevoked"),
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[list[DeviceResponse]]:
-    """List all registered devices owned by the parent or linked to accessible children."""
-    return DataResponse(data=list_all_devices(db, parent.parent_id))
+    """List registered devices owned by the parent or linked to accessible children."""
+    return DataResponse(
+        data=list_all_devices(db, parent.parent_id, include_revoked=include_revoked)
+    )
 
 
 @router.patch("/devices/{device_id}", response_model=DataResponse[DeviceResponse])
@@ -94,11 +97,14 @@ def register(
 @router.get("/children/{child_id}/devices", response_model=DataResponse[list[DeviceResponse]])
 def devices(
     child_id: str,
+    include_revoked: bool = Query(default=False, alias="includeRevoked"),
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[list[DeviceResponse]]:
     """List tracking devices for a child."""
-    return DataResponse(data=list_devices(db, parent.parent_id, child_id))
+    return DataResponse(
+        data=list_devices(db, parent.parent_id, child_id, include_revoked=include_revoked)
+    )
 
 
 @router.post(

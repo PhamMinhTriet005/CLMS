@@ -9,7 +9,13 @@ from sqlalchemy.orm import Session
 from app.core.audit import record_security_audit
 from app.core.errors import ApiError
 from app.core.security import hash_secret
-from app.db.models import Child, ChildDevicePairing, ChildTrackingDevice, ParentChildAccess
+from app.db.models import (
+    AlertEvent,
+    Child,
+    ChildDevicePairing,
+    ChildTrackingDevice,
+    ParentChildAccess,
+)
 from app.modules.children.service import require_child_access
 from app.modules.devices.schemas import (
     DeviceRegisterRequest,
@@ -61,6 +67,18 @@ def _unpair_all_active(db: Session, device_id: str) -> None:
     for pairing in active_pairings:
         pairing.pairing_status = "UNPAIRED"
         pairing.unpaired_at = now
+
+
+def _resolve_open_device_alerts(db: Session, device_id: str) -> None:
+    open_alerts = db.scalars(
+        select(AlertEvent).where(
+            AlertEvent.child_device_id == device_id,
+            AlertEvent.alert_type.in_(("DEVICE_OFFLINE", "LOW_BATTERY", "LOCATION_UNCERTAIN")),
+            AlertEvent.alert_status != "RESOLVED",
+        )
+    )
+    for alert in open_alerts:
+        alert.alert_status = "RESOLVED"
 
 
 def _require_device_manage_access(
@@ -164,8 +182,10 @@ def register_parent_device(
     )
 
 
-def list_all_devices(db: Session, parent_id: str) -> list[DeviceResponse]:
-    """List all devices owned by `parent_id` or linked to accessible children."""
+def list_all_devices(
+    db: Session, parent_id: str, *, include_revoked: bool = False
+) -> list[DeviceResponse]:
+    """List devices owned by `parent_id` or linked to accessible children."""
     active_child_ids = list(
         db.scalars(
             select(ParentChildAccess.child_id).where(
@@ -178,11 +198,13 @@ def list_all_devices(db: Session, parent_id: str) -> list[DeviceResponse]:
     if active_child_ids:
         ownership_filter = ownership_filter | ChildTrackingDevice.child_id.in_(active_child_ids)
 
+    query = select(ChildTrackingDevice).where(ownership_filter)
+    if not include_revoked:
+        query = query.where(ChildTrackingDevice.device_status == "ACTIVE")
+
     devices = list(
         db.scalars(
-            select(ChildTrackingDevice)
-            .where(ownership_filter)
-            .order_by(
+            query.order_by(
                 ChildTrackingDevice.child_id.is_not(None),
                 ChildTrackingDevice.registered_at.desc(),
             )
@@ -193,18 +215,17 @@ def list_all_devices(db: Session, parent_id: str) -> list[DeviceResponse]:
     return [_serialize_device(device, names.get(device.child_id or "")) for device in devices]
 
 
-def list_devices(db: Session, parent_id: str, child_id: str) -> list[DeviceResponse]:
-    """List all tracking devices bound to `child_id`."""
+def list_devices(
+    db: Session, parent_id: str, child_id: str, *, include_revoked: bool = False
+) -> list[DeviceResponse]:
+    """List tracking devices bound to `child_id`."""
     require_child_access(db, parent_id, child_id)
     child = db.get(Child, child_id)
     child_name = child.full_name if child else None
-    devices = list(
-        db.scalars(
-            select(ChildTrackingDevice)
-            .where(ChildTrackingDevice.child_id == child_id)
-            .order_by(ChildTrackingDevice.registered_at.desc())
-        )
-    )
+    query = select(ChildTrackingDevice).where(ChildTrackingDevice.child_id == child_id)
+    if not include_revoked:
+        query = query.where(ChildTrackingDevice.device_status == "ACTIVE")
+    devices = list(db.scalars(query.order_by(ChildTrackingDevice.registered_at.desc())))
     return [_serialize_device(device, child_name) for device in devices]
 
 
@@ -231,6 +252,7 @@ def update_device(
             require_child_access(db, parent_id, payload.child_id, {"GUARDIAN"})
 
         _unpair_all_active(db, device_id)
+        _resolve_open_device_alerts(db, device_id)
         db.flush()
 
         previous_child_id = device.child_id
@@ -335,6 +357,7 @@ def revoke_device(db: Session, parent_id: str, child_id: str, device_id: str) ->
         return
 
     _unpair_all_active(db, device_id)
+    _resolve_open_device_alerts(db, device_id)
     db.flush()
     device.device_status = "REVOKED"
     db.commit()
@@ -350,6 +373,7 @@ def revoke_device_by_id(db: Session, parent_id: str, device_id: str) -> None:
         return
 
     _unpair_all_active(db, device_id)
+    _resolve_open_device_alerts(db, device_id)
     db.flush()
     device.device_status = "REVOKED"
     record_security_audit(

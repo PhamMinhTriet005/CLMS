@@ -2,7 +2,12 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from app.db.models import AlertEvent, ChildTrackingDevice
+from app.db.session import get_db
+from app.main import app
 from app.modules.realtime.service import authenticate_device
+from app.modules.realtime.workers import check_offline_devices
+from app.shared.time import utc_now_for_db
 
 
 def _register_and_login(client: TestClient, username: str) -> dict[str, str]:
@@ -176,8 +181,11 @@ def test_parent_device_registration_linking_reassignment_and_revocation(
 
     revoked = client.delete(f"/api/v1/devices/{device_id}", headers=auth_headers)
     assert revoked.status_code == 200
-    after_revoke = client.get("/api/v1/devices", headers=auth_headers).json()["data"]
-    assert after_revoke[0]["deviceStatus"] == "REVOKED"
+    assert client.get("/api/v1/devices", headers=auth_headers).json()["data"] == []
+    with_revoked = client.get(
+        "/api/v1/devices?includeRevoked=true", headers=auth_headers
+    ).json()["data"]
+    assert with_revoked[0]["deviceStatus"] == "REVOKED"
 
 
 def test_device_management_authorization_blocks_unrelated_or_viewer_parent(
@@ -230,3 +238,80 @@ def test_device_management_authorization_blocks_unrelated_or_viewer_parent(
     assert denied_viewer.status_code == 403
     assert denied_viewer.json()["error"]["code"] == "CHILD_ROLE_DENIED"
     assert authenticate_device is not None
+
+
+def test_offline_alerts_deduplicated_utc_and_resolved_on_revoke(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    child_id = _create_child(client, auth_headers, "Offline Watch Child")
+    reg = client.post(
+        f"/api/v1/children/{child_id}/devices",
+        headers=auth_headers,
+        json={"deviceType": "SMARTPHONE", "identifier": "offline-dedupe-001"},
+    )
+    device_id = reg.json()["data"]["device"]["deviceId"]
+    device_token = reg.json()["data"]["deviceToken"]
+
+    db_gen = app.dependency_overrides[get_db]()
+    db = next(db_gen)
+    try:
+        # Brand-new device with last_seen_at=None must not spam offline alerts yet.
+        assert check_offline_devices(db) == []
+
+        # Simulate device streaming then going silent 25 seconds ago.
+        ok = client.post(
+            "/api/v1/realtime/telemetry",
+            headers={"X-Device-Token": device_token},
+            json=_telemetry(device_id, "msg-before-offline", 10.7721, 106.6578, child_id, 2),
+        )
+        assert ok.status_code == 200
+
+        dev = db.get(ChildTrackingDevice, device_id)
+        assert dev is not None
+        dev.last_seen_at = utc_now_for_db() - timedelta(seconds=25)
+        db.commit()
+
+        first_run = check_offline_devices(db)
+        assert len(first_run) == 1
+        # Repeated heartbeat ticks during the same offline episode create zero duplicates.
+        assert check_offline_devices(db) == []
+
+        # Alert API returns explicit UTC offset (+00:00 or Z).
+        alerts = client.get(f"/api/v1/children/{child_id}/alerts", headers=auth_headers).json()[
+            "data"
+        ]
+        assert len(alerts) == 1
+        assert alerts[0]["occurredAt"].endswith(("Z", "+00:00"))
+        alert_id = alerts[0]["alertId"]
+
+        # Parent resolves the alert while phone is still offline -> no duplicate respawn.
+        resolved = client.post(f"/api/v1/alerts/{alert_id}/resolve", headers=auth_headers)
+        assert resolved.status_code == 200
+        assert check_offline_devices(db) == []
+
+        # Phone reconnects (new telemetry), then drops offline again -> new episode alert fires.
+        ok2 = client.post(
+            "/api/v1/realtime/telemetry",
+            headers={"X-Device-Token": device_token},
+            json=_telemetry(device_id, "msg-reconnect-001", 10.7722, 106.6579, child_id, 1),
+        )
+        assert ok2.status_code == 200
+        # Simulate time passing after reconnect: Alert #1 was 60s ago, reconnect happened 30s ago.
+        first_alert = db.get(AlertEvent, alert_id)
+        assert first_alert is not None
+        first_alert.occurred_at = utc_now_for_db() - timedelta(seconds=60)
+        dev.last_seen_at = utc_now_for_db() - timedelta(seconds=30)
+        db.commit()
+
+        second_episode = check_offline_devices(db)
+        assert len(second_episode) == 1
+
+        # Revoking the device automatically resolves its OPEN DEVICE_OFFLINE alert.
+        del_resp = client.delete(f"/api/v1/devices/{device_id}", headers=auth_headers)
+        assert del_resp.status_code == 200
+        final_alerts = client.get(
+            f"/api/v1/children/{child_id}/alerts", headers=auth_headers
+        ).json()["data"]
+        assert all(item["alertStatus"] == "RESOLVED" for item in final_alerts)
+    finally:
+        db_gen.close()
