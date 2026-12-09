@@ -47,3 +47,6 @@ async def ready(request: Request, db: Session = Depends(get_db)) -> DataResponse
     return DataResponse(
         data={"status": "ready", "mysql": "ok", "locationStore": store.backend_name}
     )
+
+
+api_router.include_router(health_router)

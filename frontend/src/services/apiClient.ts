@@ -43,13 +43,6 @@ export class ApiClientError extends Error {
   }
 }
 
-function buildBackendBaseOrigin(): string {
-  if (apiBaseUrl.startsWith('http://') || apiBaseUrl.startsWith('https://')) {
-    return apiBaseUrl.replace(/\/api\/v1$/, '');
-  }
-  return '';
-}
-
 /** Typed REST client communicating with the CLMS FastAPI backend (`/api/v1`). */
 export class ClmsApiClient {
   private readonly getToken: () => string | null;
@@ -66,7 +59,7 @@ export class ClmsApiClient {
   private async request<T>(
     path: string,
     init: RequestInit = {},
-    options: {absoluteOrigin?: boolean; skipAuth?: boolean; includeMfa?: boolean} = {},
+    options: {skipAuth?: boolean; includeMfa?: boolean} = {},
   ): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set('Accept', 'application/json');
@@ -84,8 +77,7 @@ export class ClmsApiClient {
       }
     }
 
-    const prefix = options.absoluteOrigin ? buildBackendBaseOrigin() : apiBaseUrl;
-    const response = await fetch(`${prefix}${path}`, {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
       ...init,
       headers,
       cache: 'no-store',
@@ -118,7 +110,7 @@ export class ClmsApiClient {
   // --- Health ---
 
   checkHealthReady(): Promise<HealthStatus> {
-    return this.request<HealthStatus>('/health/ready', {}, {absoluteOrigin: true, skipAuth: true});
+    return this.request<HealthStatus>('/health/ready', {}, {skipAuth: true});
   }
 
   // --- Authentication & MFA ---

@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import QRCode from 'qrcode';
-import {Activity, CheckCircle2, KeyRound, ShieldCheck, User} from 'lucide-react';
+import {Activity, CheckCircle2, KeyRound, RefreshCw, ShieldCheck, User} from 'lucide-react';
 import {useClms} from '../../app/ClmsProvider';
 import {useI18n} from '../../i18n/I18nContext';
 import type {HealthStatus, MfaStatusResponse, TotpEnrollResponse} from '../../types/clms';
@@ -391,8 +391,22 @@ export function SettingsPage() {
 
         <section className="panel">
           <div className="panel-header">
-            <h2>{t.settings.healthTitle}</h2>
-            <Activity size={18} color="#15803D" />
+            <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+              <Activity size={18} color="#188038" />
+              <h2>{t.settings.healthTitle}</h2>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void loadSecurityAndHealth().finally(() => setBusy(false));
+              }}
+            >
+              <RefreshCw size={14} />
+              {t.common.retry}
+            </button>
           </div>
           <div className="panel-body">
             {health ? (
