@@ -1,4 +1,7 @@
+"""Realtime tracking, SOS, location history, alert management, and WebSocket routes."""
+
 from datetime import datetime
+from math import ceil
 
 import jwt
 from fastapi import APIRouter, Depends, Header, Query, Request, WebSocket, WebSocketDisconnect
@@ -6,7 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_parent
+from app.core.audit import record_security_audit
 from app.core.errors import ApiError
+from app.core.rate_limit import device_rate_limiter
 from app.core.security import decode_access_token
 from app.db.models import AlertEvent, ParentAccount
 from app.db.session import get_db
@@ -27,6 +32,7 @@ router = APIRouter(tags=["Realtime tracking"])
 
 
 def get_location_store(request: Request) -> LocationStore:
+    """Return the active location store attached during FastAPI lifespan startup."""
     return request.app.state.location_store
 
 
@@ -37,6 +43,16 @@ async def telemetry(
     db: Session = Depends(get_db),
     store: LocationStore = Depends(get_location_store),
 ) -> DataResponse[IngestionResponse]:
+    """Ingest a 1-second telemetry update subject to per-device SEC-03 rate limiting."""
+    allowed, retry_after = device_rate_limiter.allow(payload.device_id)
+    if not allowed:
+        raise ApiError(
+            429,
+            "RATE_LIMIT_EXCEEDED",
+            "Device telemetry rate limit exceeded",
+            details={"retryAfterSeconds": ceil(retry_after)},
+            headers={"Retry-After": str(ceil(retry_after))},
+        )
     result = await ingest_telemetry(db, store, connection_manager, payload, x_device_token)
     return DataResponse(data=result)
 
@@ -47,6 +63,7 @@ async def sos(
     x_device_token: str | None = Header(default=None, alias="X-Device-Token"),
     db: Session = Depends(get_db),
 ) -> DataResponse[AlertResponse]:
+    """Ingest an emergency SOS signal on the unthrottled priority lane (SEC-03)."""
     alert = await ingest_sos(db, connection_manager, payload, x_device_token)
     return DataResponse(data=AlertResponse.model_validate(alert))
 
@@ -61,10 +78,20 @@ async def latest_location(
     db: Session = Depends(get_db),
     store: LocationStore = Depends(get_location_store),
 ) -> DataResponse[LocationResponse]:
+    """Return the latest location snapshot for an authorized child and log access."""
     require_child_access(db, parent.parent_id, child_id)
     document = await store.get_latest(child_id)
     if document is None:
         raise ApiError(404, "LOCATION_NOT_FOUND", "No location has been received for this child")
+    record_security_audit(
+        db,
+        "LOCATION_LATEST_READ",
+        "CHILD_LOCATION",
+        parent_id=parent.parent_id,
+        child_id=child_id,
+        resource_id=document.get("childDeviceId"),
+    )
+    db.commit()
     return DataResponse(data=LocationResponse.model_validate(location_response(document)))
 
 
@@ -81,10 +108,20 @@ async def location_history(
     db: Session = Depends(get_db),
     store: LocationStore = Depends(get_location_store),
 ) -> DataResponse[list[LocationResponse]]:
+    """Return historical location records for an authorized child and log access."""
     require_child_access(db, parent.parent_id, child_id)
     if start and end and start > end:
         raise ApiError(422, "INVALID_TIME_RANGE", "start must not be after end")
     documents = await store.get_history(child_id, start, end, limit)
+    record_security_audit(
+        db,
+        "LOCATION_HISTORY_READ",
+        "CHILD_LOCATION",
+        parent_id=parent.parent_id,
+        child_id=child_id,
+        metadata={"limit": limit, "resultCount": len(documents)},
+    )
+    db.commit()
     return DataResponse(
         data=[LocationResponse.model_validate(location_response(item)) for item in documents]
     )
@@ -101,6 +138,7 @@ def list_alerts(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[list[AlertResponse]]:
+    """List alerts for an authorized child ordered newest-first."""
     require_child_access(db, parent.parent_id, child_id)
     query = select(AlertEvent).where(AlertEvent.child_id == child_id)
     if alert_status:
@@ -133,6 +171,7 @@ def acknowledge_alert(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[AlertResponse]:
+    """Acknowledge an open alert."""
     return _change_alert_status(alert_id, "ACKNOWLEDGED", parent, db)
 
 
@@ -142,6 +181,7 @@ def resolve_alert(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ) -> DataResponse[AlertResponse]:
+    """Resolve an alert."""
     return _change_alert_status(alert_id, "RESOLVED", parent, db)
 
 
@@ -151,6 +191,7 @@ async def parent_websocket(
     token: str = Query(min_length=20),
     db: Session = Depends(get_db),
 ) -> None:
+    """Authenticate a parent JWT and stream live location and alert events."""
     try:
         payload = decode_access_token(token)
     except jwt.PyJWTError:

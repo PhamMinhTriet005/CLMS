@@ -1,3 +1,5 @@
+"""FastAPI application factory and lifecycle hooks."""
+
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
@@ -21,6 +23,7 @@ from app.modules.realtime.workers import RealtimeWorkers
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Initialize location storage and background MQTT/heartbeat workers."""
     store = (
         MongoLocationStore(settings.mongodb_url, settings.mongodb_database)
         if settings.mongodb_url
@@ -39,12 +42,13 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    """Create and configure the FastAPI application instance."""
     application = FastAPI(
         title=settings.app_name,
-        version="0.2.0",
+        version="0.3.0",
         description=(
-            "CLMS core management API with authenticated realtime tracking, geofencing, "
-            "alerts, MQTT ingestion and WebSocket notifications."
+            "CLMS core management API with authenticated realtime tracking, N-version "
+            "geofencing, TOTP MFA, emergency contacts, MQTT ingestion, and WebSocket alerts."
         ),
         lifespan=lifespan,
     )

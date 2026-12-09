@@ -1,3 +1,5 @@
+"""Safe-zone geometry validation helpers."""
+
 from collections.abc import Sequence
 
 
@@ -33,6 +35,7 @@ def _segments_intersect(
 
 
 def polygon_area(points: Sequence[tuple[float, float]]) -> float:
+    """Calculate the planar shoelace area of a polygon."""
     return abs(
         sum(
             points[index][0] * points[(index + 1) % len(points)][1]
@@ -44,6 +47,7 @@ def polygon_area(points: Sequence[tuple[float, float]]) -> float:
 
 
 def is_valid_quadrilateral(points: Sequence[tuple[float, float]]) -> bool:
+    """Return `True` if `points` forms a simple four-vertex polygon with nonzero area."""
     if len(points) != 4 or len(set(points)) != 4 or polygon_area(points) <= 1e-12:
         return False
     # Opposite edges must not intersect. Adjacent edges intentionally share a vertex.

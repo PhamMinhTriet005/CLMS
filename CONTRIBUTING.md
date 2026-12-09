@@ -1,51 +1,81 @@
-# Contributing Guidelines
+# Contributing to CLMS
 
-All contributors must follow this workflow to maintain repository stability, prevent merge conflicts, and ensure software quality across all modules.
-
----
-
-## 1. Branch Naming Conventions
-
-Direct pushes to the `main` branch are strictly prohibited. Every feature, bug fix, or operational task must be developed in a dedicated branch branched off from the latest `main`.
-
-### Format
-`<prefix>/<short-description>`
-
-### Allowed Prefixes
-- `fe/`   : Web-Frontend tasks (e.g., `fe/login-page`, `fe/dashboard-view`)
-- `be/`   : Backend-Server tasks (e.g., `be/auth-api`, `be/mqtt-handler`)
-- `db/`   : Database migrations & schema changes (e.g., `db/create-users-table`, `db/add-gps-indexes`)
-- `fix/`  : Cross-cutting bug fixes (e.g., `fix/fe-navbar-overflow`, `fix/be-token-expired`)
-- `ops/`  : DevOps, CI/CD, scripts, and repository governance (e.g., `ops/update-precommit`, `ops/codeowners`)
+All contributors must adhere to these engineering standards to maintain system dependability, security, and code consistency across the backend, frontend, and database layers.
 
 ---
 
-## 2. Commit Message Conventions (Conventional Commits)
+## 1. Branching & Git Hygiene
 
-Commit messages must follow the Conventional Commits specification:
-
-`<type>(<scope>): <short description>`
-
-### Allowed Types
-- `feat`     : A new feature
-- `fix`      : A bug fix
-- `refactor` : Code change that neither fixes a bug nor adds a feature
-- `style`    : Formatting, white-space, semicolon fixes (no functional change)
-- `docs`     : Documentation changes only (`README`, API contracts, etc.)
-- `chore`    : Build process, dependency updates, tooling configuration
-
-### Examples
-- `feat(fe): add real-time map tracking component`
-- `feat(be): integrate mqtt broker for telemetry`
-- `fix(db): correct foreign key constraint in location history`
-- `docs: update api contract for auth endpoints`
+- **Protected branches**: Never push directly to `main`. Develop inside feature/task branches (e.g., `fe/<feature>`, `be/<feature>`, `db/<migration>`, `fix/<issue>`, `ops/<task>`).
+- **Never commit secrets or generated artifacts**:
+  - `.env`, `node_modules/`, `frontend/dist/`, `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/` are excluded by [.gitignore](.gitignore).
+- **Mobile client compatibility**: Keep REST and MQTT payload contracts backward compatible with the CLMS mobile app (Android) before modifying shared API schemas.
 
 ---
 
-## 3. Development Workflow
+## 2. Commit Message Convention (Conventional Commits)
 
-1. **Keep branches updated:** Always pull the latest `main` before starting new work:
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b <prefix>/<feature-name>
+Format: `<type>(<scope>): <imperative summary>`
+
+| Type | Usage |
+| :--- | :--- |
+| `feat` | New user-facing or API capability |
+| `fix` | Bug fix or reliability/safety remediation |
+| `refactor` | Code restructuring with no behavior change |
+| `style` | Formatting, linting, or style-guide conformance |
+| `docs` | Documentation updates (`README.md`, `CONTRIBUTING.md`, etc.) |
+| `test` | Adding or updating automated tests |
+| `chore` | Build scripts, `.gitignore`, dependency updates |
+
+Examples:
+- `feat(be): add TOTP MFA enrollment and safe-zone rollback`
+- `feat(fe): implement live monitoring map and landing page`
+- `fix(db): align MongoDB schema validator with geofenceVotes`
+
+---
+
+## 3. Coding Style Standards
+
+### Python Backend — Google Python Style Guide
+- **Max line length**: `100` characters.
+- **Docstrings**: Google-style docstrings on all modules, public classes, and public functions (`[tool.ruff.lint.pydocstyle] convention = "google"`).
+- **Type annotations**: Full PEP 484 / Python 3.12+ type hints (`X | Y`, `list[...]`, `dict[...]`).
+- **Encapsulation**: Avoid cross-module private (`_helper`) imports; expose clean public functions.
+- **Verification before commit**:
+  ```powershell
+  cd backend
+  .\.venv\Scripts\python.exe -m ruff format --check app tests
+  .\.venv\Scripts\python.exe -m ruff check app tests
+  .\.venv\Scripts\python.exe -m pytest -v
+  ```
+
+### TypeScript / React Frontend — Google TypeScript Style Guide
+- **Strict TypeScript**: `"strict": true`, `noUnusedLocals`, `noUnusedParameters`, `consistent-type-imports`.
+- **ESLint 9 Rules**: Braces required (`curly`), strict equality (`===` / `!==`), `const` by default, zero React Compiler / Hooks violations (`eslint-plugin-react-hooks`).
+- **Modular Structure**: Single-responsibility feature modules under `src/features/`, typed REST/WebSocket clients under `src/services/`, and JSDoc on exported services and safety/geometry helpers.
+- **Verification before commit**:
+  ```powershell
+  cd frontend
+  npm run typecheck
+  npm run lint
+  npm test
+  npm run build
+  ```
+
+---
+
+## 4. Database Migration Discipline
+
+- Never mutate historical applied SQL migrations (`V1__...`, `V2__...`) silently; add sequential migrations (`V3__...`, `V4__...`).
+- Keep SQLAlchemy ORM models in `backend/app/db/models.py` compatible with both **MySQL 8** and **SQLite** (used by fast deterministic `pytest` runs).
+- Update `database/mongodb/validators/` and `database/mongodb/indexes/` whenever telemetry document structures evolve.
+
+---
+
+## 5. Pull Request Checklist
+
+- [ ] Code passes `ruff check`, `ruff format --check`, and `pytest` (backend)
+- [ ] Code passes `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build` (frontend)
+- [ ] Mobile app REST/MQTT contracts remain 100% backward compatible
+- [ ] `git status` and `git ls-files` contain zero `.env`, `node_modules`, `dist`, or `.venv` files
+- [ ] Relevant README files updated for new endpoints, environment variables, or workflows

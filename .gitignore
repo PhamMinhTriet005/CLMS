@@ -1,16 +1,23 @@
-# Block unknown directories in the repository root.
-/*/
-# Whitelist
-!.github/
-!frontend/
-!backend/
-!database/
-!docs/
-!.gitignore
-!README.md
+# AI and agent artifacts (never commit to Git)
+.agent/
+**/.agent/
 
-# Local development files
+# Local environment secrets (keep .env.example files)
 **/.env
+**/.env.local
+**/.env.*.local
+!**/.env.example
+
+# Node.js / Frontend build and cache artifacts
+**/node_modules/
+**/dist/
+**/build/
+**/.vite/
+**/.vitest-cache/
+**/coverage/
+*.tsbuildinfo
+
+# Python / Backend virtualenvs, caches, and bytecode
 **/.venv/
 **/__pycache__/
 **/.pytest_cache/
@@ -18,3 +25,11 @@
 **/.coverage
 **/htmlcov/
 **/*.py[cod]
+
+# Editor, OS, and log files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+npm-debug.log*

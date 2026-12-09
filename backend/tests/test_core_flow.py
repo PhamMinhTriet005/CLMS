@@ -198,3 +198,13 @@ def test_polygon_update_deactivate_and_audit(
         "UPDATE",
         "DEACTIVATE",
     }
+
+
+def test_health_ready_exposed_at_root_and_api_prefix(client: TestClient) -> None:
+    for path in ("/health/ready", "/api/v1/health/ready"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        data = response.json()["data"]
+        assert data["status"] == "ready"
+        assert data["mysql"] == "ok"
+        assert "locationStore" in data

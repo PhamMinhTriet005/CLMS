@@ -1,0 +1,52 @@
+/* CLMS Design Tokens — Google Workspace & Microsoft Fluent Light Surface Palette */
+
+:root {
+  --font-display: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  /* Google / Microsoft Brand Palette */
+  --color-primary: #1a73e8;
+  --color-primary-dark: #1557b0;
+  --color-primary-soft: #e8f0fe;
+  --color-primary-tint: #d2e3fc;
+
+  /* Semantic Status Colors */
+  --color-danger: #d93025;
+  --color-danger-dark: #b31412;
+  --color-danger-soft: #fce8e6;
+  --color-danger-border: #fad2cf;
+
+  --color-success: #188038;
+  --color-success-soft: #e6f4ea;
+  --color-success-border: #ceead6;
+
+  --color-warning: #e37400;
+  --color-warning-soft: #fef7e0;
+  --color-warning-border: #feefc3;
+
+  /* Clean Surfaces & Hairlines */
+  --color-surface: #ffffff;
+  --color-canvas: #f8f9fa;
+  --color-input: #ffffff;
+  --color-border: #dadce0;
+  --color-border-subtle: #e8eaed;
+  --color-border-strong: #bdc1c6;
+
+  --color-ink: #202124;
+  --color-muted: #5f6368;
+  --color-subtle: #80868b;
+
+  /* Radii & Subtle Elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(60, 64, 67, 0.06);
+  --shadow-float: 0 4px 20px rgba(60, 64, 67, 0.12);
+  --shadow-lg: 0 12px 32px rgba(60, 64, 67, 0.16);
+
+  --focus-ring: 0 0 0 2px rgba(26, 115, 232, 0.25);
+}
