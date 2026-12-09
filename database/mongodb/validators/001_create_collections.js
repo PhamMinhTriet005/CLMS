@@ -1,4 +1,3 @@
-
 const clms = db.getSiblingDB("clms");
 
 clms.createCollection("location_history", {
@@ -14,6 +13,7 @@ clms.createCollection("location_history", {
         "locationSource"
       ],
       properties: {
+        messageId: { bsonType: ["string", "null"] },
         childId: { bsonType: "string", minLength: 1 },
         childDeviceId: { bsonType: "string", minLength: 1 },
         timestamp: { bsonType: "date" },
@@ -49,8 +49,17 @@ clms.createCollection("location_history", {
         networkStatus: {
           bsonType: ["string", "null"]
         },
+        activity: {
+          bsonType: ["string", "null"]
+        },
         locationSource: {
           enum: ["GPS", "NETWORK", "FUSED"]
+        },
+        zoneStates: {
+          bsonType: ["object", "null"]
+        },
+        geofenceVotes: {
+          bsonType: ["object", "null"]
         }
       }
     }
@@ -74,6 +83,7 @@ clms.createCollection("latest_child_location", {
       ],
       properties: {
         _id: { bsonType: "string" },
+        messageId: { bsonType: ["string", "null"] },
         childId: { bsonType: "string", minLength: 1 },
         childDeviceId: { bsonType: "string", minLength: 1 },
         timestamp: { bsonType: "date" },
@@ -94,6 +104,13 @@ clms.createCollection("latest_child_location", {
           bsonType: ["double", "int", "long", "decimal", "null"],
           minimum: 0
         },
+        altitude: {
+          bsonType: ["double", "int", "long", "decimal", "null"]
+        },
+        speed: {
+          bsonType: ["double", "int", "long", "decimal", "null"],
+          minimum: 0
+        },
         batteryLevel: {
           bsonType: ["int", "long", "null"],
           minimum: 0,
@@ -102,8 +119,17 @@ clms.createCollection("latest_child_location", {
         networkStatus: {
           bsonType: ["string", "null"]
         },
+        activity: {
+          bsonType: ["string", "null"]
+        },
         locationSource: {
           enum: ["GPS", "NETWORK", "FUSED"]
+        },
+        zoneStates: {
+          bsonType: ["object", "null"]
+        },
+        geofenceVotes: {
+          bsonType: ["object", "null"]
         }
       }
     }
@@ -118,6 +144,7 @@ clms.createCollection("device_telemetry", {
       bsonType: "object",
       required: ["childId", "childDeviceId", "communicationTimestamp"],
       properties: {
+        messageId: { bsonType: ["string", "null"] },
         childId: { bsonType: "string", minLength: 1 },
         childDeviceId: { bsonType: "string", minLength: 1 },
         communicationTimestamp: { bsonType: "date" },
