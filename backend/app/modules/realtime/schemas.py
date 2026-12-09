@@ -50,7 +50,7 @@ class TelemetryRequest(BaseModel):
     """1-second child tracking telemetry payload (HTTP & MQTT compatible)."""
 
     message_id: str = Field(alias="messageId", min_length=8, max_length=128)
-    child_id: str = Field(alias="childId", min_length=1, max_length=36)
+    child_id: str | None = Field(default=None, alias="childId", max_length=36)
     device_id: str = Field(alias="deviceId", min_length=1, max_length=36)
     timestamp: datetime
     location: LocationInput
@@ -75,7 +75,7 @@ class SosRequest(BaseModel):
     """High-priority emergency SOS event payload from a child device."""
 
     message_id: str = Field(alias="messageId", min_length=8, max_length=128)
-    child_id: str = Field(alias="childId", min_length=1, max_length=36)
+    child_id: str | None = Field(default=None, alias="childId", max_length=36)
     device_id: str = Field(alias="deviceId", min_length=1, max_length=36)
     timestamp: datetime
     device_token: str | None = Field(default=None, alias="deviceToken", min_length=20)

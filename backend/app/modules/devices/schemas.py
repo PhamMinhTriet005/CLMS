@@ -28,16 +28,52 @@ class DeviceRegisterRequest(BaseModel):
         return cleaned or None
 
 
+class ParentDeviceRegisterRequest(DeviceRegisterRequest):
+    """Register a tracking device under the parent account, optionally pre-linked."""
+
+    child_id: str | None = Field(default=None, alias="childId", min_length=1, max_length=36)
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class DeviceUpdateRequest(BaseModel):
+    """Update a registered device's friendly name or linked child profile."""
+
+    child_id: str | None = Field(default=None, alias="childId", max_length=36)
+    device_name: str | None = Field(default=None, alias="deviceName", max_length=100)
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    @field_validator("child_id")
+    @classmethod
+    def normalize_child_id(cls, value: str | None) -> str | None:
+        """Treat blank child identifiers as unlinking."""
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("device_name")
+    @classmethod
+    def normalize_device_name(cls, value: str | None) -> str | None:
+        """Normalize optional friendly device name."""
+        if value is None:
+            return None
+        cleaned = " ".join(value.split())
+        return cleaned or None
+
+
 class DeviceResponse(BaseModel):
     """Serialized tracking device metadata."""
 
     child_device_id: str = Field(alias="deviceId")
-    child_id: str = Field(alias="childId")
+    child_id: str | None = Field(default=None, alias="childId")
+    child_name: str | None = Field(default=None, alias="childName")
     device_type: str = Field(alias="deviceType")
     device_name: str | None = Field(default=None, alias="deviceName")
     device_status: str = Field(alias="deviceStatus")
     registered_at: datetime = Field(alias="registeredAt")
-    last_seen_at: datetime | None = Field(alias="lastSeenAt")
+    last_seen_at: datetime | None = Field(default=None, alias="lastSeenAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 

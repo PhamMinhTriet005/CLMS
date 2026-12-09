@@ -52,6 +52,12 @@ export function useI18n(): I18nContextValue {
   return context;
 }
 
+/** Returns the active locale and catalog, falling back to English if rendered standalone. */
+export function useOptionalI18n(): {locale: Locale; t: TranslationCatalog} {
+  const context = useContext(I18nContext);
+  return context ?? {locale: 'en', t: translations.en};
+}
+
 /** Compact EN | VI pill switcher for header bars. */
 export function LanguageSwitch() {
   const {locale, setLocale} = useI18n();

@@ -92,7 +92,7 @@ def load_database_url(env_path: Path) -> str:
 
 
 def verify_schema(connection: pymysql.connections.Connection, database_name: str) -> None:
-    """Verify all expected CLMS tables and V3 columns exist."""
+    """Verify all expected CLMS tables and V3/V4 columns exist."""
     with connection.cursor() as cursor:
         cursor.execute(f"USE `{database_name}`")
         cursor.execute("SHOW TABLES")
@@ -104,6 +104,15 @@ def verify_schema(connection: pymysql.connections.Connection, database_name: str
         cursor.execute("SHOW COLUMNS FROM child_tracking_device LIKE 'device_name'")
         if cursor.fetchone() is None:
             raise RuntimeError("Missing V3 column child_tracking_device.device_name")
+
+        cursor.execute("SHOW COLUMNS FROM child_tracking_device LIKE 'registered_by_parent_id'")
+        if cursor.fetchone() is None:
+            raise RuntimeError("Missing V4 column child_tracking_device.registered_by_parent_id")
+
+        cursor.execute("SHOW COLUMNS FROM child_tracking_device LIKE 'child_id'")
+        child_id_col = cursor.fetchone()
+        if child_id_col is None or child_id_col[2] != "YES":
+            raise RuntimeError("Expected V4 nullable child_tracking_device.child_id")
 
         print(f"MySQL schema verified ({len(tables)} tables): {sorted(tables)}")
 

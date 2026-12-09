@@ -1,4 +1,5 @@
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 import type {SafeZoneFormInput} from '../../types/clms';
 import ZoneMap from './ZoneMap';
@@ -44,5 +45,52 @@ describe('ZoneMap', () => {
     expect(
       screen.getByRole('button', {name: 'Fit safe zone to view'}).hasAttribute('disabled'),
     ).toBe(true);
+  });
+
+  it('centers circle zone using browser My location and coordinate search', async () => {
+    const user = userEvent.setup();
+    const onPoint = vi.fn();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: vi.fn((success: PositionCallback) =>
+          success({
+            coords: {
+              latitude: 10.7765,
+              longitude: 106.7009,
+              accuracy: 12,
+              altitude: null,
+              altitudeAccuracy: null,
+              heading: null,
+              speed: null,
+            },
+            timestamp: Date.now(),
+          } as GeolocationPosition),
+        ),
+      },
+    });
+
+    render(
+      <ZoneMap
+        input={sampleInput}
+        points={[{latitude: 10.772, longitude: 106.658}]}
+        onPoint={onPoint}
+        disabled={false}
+        mode="circle"
+      />,
+    );
+
+    await user.click(screen.getByRole('button', {name: 'My location'}));
+    await waitFor(() =>
+      expect(onPoint).toHaveBeenCalledWith({latitude: 10.7765, longitude: 106.7009}),
+    );
+
+    const searchInput = screen.getByRole('textbox', {
+      name: 'Search address, school, or coordinates',
+    });
+    await user.type(searchInput, '10.7626, 106.6822{enter}');
+    await waitFor(() =>
+      expect(onPoint).toHaveBeenCalledWith({latitude: 10.7626, longitude: 106.6822}),
+    );
   });
 });

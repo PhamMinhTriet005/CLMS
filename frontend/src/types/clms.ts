@@ -99,7 +99,8 @@ export interface ChildAccessRecord {
 
 export interface TrackingDevice {
   deviceId: Id;
-  childId: Id;
+  childId: Id | null;
+  childName?: string | null;
   deviceType: string;
   deviceName?: string | null;
   deviceStatus: 'ACTIVE' | 'REVOKED' | 'LOST' | string;

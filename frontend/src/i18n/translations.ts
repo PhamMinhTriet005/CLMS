@@ -109,6 +109,15 @@ export interface TranslationCatalog {
     recenter: string;
     toggleGrid: string;
     toggleStreet: string;
+    searchPlaceholder: string;
+    myLocation: string;
+    locating: string;
+    yourLocation: string;
+    noResults: string;
+    searchFailed: string;
+    geoDenied: string;
+    geoUnavailable: string;
+    geoUnsupported: string;
     telemetryPanel: string;
     zoneStatusPanel: string;
     accuracy: string;
@@ -132,6 +141,7 @@ export interface TranslationCatalog {
     polygonVertices: string;
     saveZone: string;
     deactivateZone: string;
+    fitZone: string;
     auditHistory: string;
     restoreVersion: string;
     mfaTitle: string;
@@ -177,6 +187,25 @@ export interface TranslationCatalog {
     acceptInvitation: string;
     oneTimeTokenTitle: string;
     oneTimeTokenWarn: string;
+    devicesWorkflowTitle: string;
+    devicesStep1: string;
+    devicesStep2: string;
+    devicesStep3: string;
+    registeredDevicesTitle: string;
+    filterAll: string;
+    filterUnassigned: string;
+    filterLinked: string;
+    refreshDevices: string;
+    unassignedBadge: string;
+    linkedToPrefix: string;
+    selectChildPlaceholder: string;
+    linkDeviceBtn: string;
+    saveLinkBtn: string;
+    renameDevice: string;
+    revokeDevice: string;
+    noRegisteredDevices: string;
+    needChildFirst: string;
+    goToChildrenTab: string;
   };
   settings: {
     title: string;
@@ -305,6 +334,15 @@ export const translations: Record<Locale, TranslationCatalog> = {
       recenter: 'Recenter',
       toggleGrid: 'Grid view',
       toggleStreet: 'Street map',
+      searchPlaceholder: 'Search address, school, or coordinates',
+      myLocation: 'My location',
+      locating: 'Locating...',
+      yourLocation: 'Your location',
+      noResults: 'No matching places found',
+      searchFailed: 'Unable to search places right now',
+      geoDenied: 'Location permission was denied by the browser',
+      geoUnavailable: 'Unable to determine your current location',
+      geoUnsupported: 'Browser location is not supported here',
       telemetryPanel: 'Device Telemetry',
       zoneStatusPanel: 'Safe Zone Verification',
       accuracy: 'GPS accuracy',
@@ -328,6 +366,7 @@ export const translations: Record<Locale, TranslationCatalog> = {
       polygonVertices: 'Four boundary corners (A to D)',
       saveZone: 'Save & activate zone',
       deactivateZone: 'Turn off active zone',
+      fitZone: 'Fit zone',
       auditHistory: 'Change History',
       restoreVersion: 'Restore version',
       mfaTitle: 'Two-step verification',
@@ -374,6 +413,28 @@ export const translations: Record<Locale, TranslationCatalog> = {
       oneTimeTokenTitle: 'One-Time Device Token',
       oneTimeTokenWarn:
         'Copy this token now. For security, it is stored as a one-way hash and cannot be displayed again.',
+      devicesWorkflowTitle: 'How child device pairing works',
+      devicesStep1:
+        'Sign in to the CLMS mobile app on your child’s phone using this same parent account.',
+      devicesStep2: 'Confirm the device registration prompt on the child’s phone.',
+      devicesStep3: 'Select the registered device below and link it to your child’s profile.',
+      registeredDevicesTitle: 'Registered Devices',
+      filterAll: 'All',
+      filterUnassigned: 'Unassigned',
+      filterLinked: 'Linked',
+      refreshDevices: 'Refresh',
+      unassignedBadge: 'Unassigned',
+      linkedToPrefix: 'Linked',
+      selectChildPlaceholder: '-- Unassigned --',
+      linkDeviceBtn: 'Link child',
+      saveLinkBtn: 'Save link',
+      renameDevice: 'Rename',
+      revokeDevice: 'Revoke',
+      noRegisteredDevices:
+        'No devices registered yet. Sign in with this parent account on your child’s device to register one.',
+      needChildFirst:
+        'Create a child profile on the Children & Invitations tab before linking a device.',
+      goToChildrenTab: 'Create child profile',
     },
     settings: {
       title: 'Account & Security Settings',
@@ -499,6 +560,15 @@ export const translations: Record<Locale, TranslationCatalog> = {
       recenter: 'Căn giữa',
       toggleGrid: 'Lưới tọa độ',
       toggleStreet: 'Bản đồ đường phố',
+      searchPlaceholder: 'Tìm địa chỉ, trường học hoặc tọa độ',
+      myLocation: 'Vị trí của tôi',
+      locating: 'Đang định vị...',
+      yourLocation: 'Vị trí của bạn',
+      noResults: 'Không tìm thấy địa điểm phù hợp',
+      searchFailed: 'Không thể tìm kiếm địa điểm lúc này',
+      geoDenied: 'Trình duyệt đã từ chối quyền truy cập vị trí',
+      geoUnavailable: 'Không thể xác định vị trí hiện tại của bạn',
+      geoUnsupported: 'Trình duyệt này không hỗ trợ định vị',
       telemetryPanel: 'Thông số thiết bị',
       zoneStatusPanel: 'Kiểm tra vùng an toàn',
       accuracy: 'Độ chính xác GPS',
@@ -522,6 +592,7 @@ export const translations: Record<Locale, TranslationCatalog> = {
       polygonVertices: 'Bốn góc ranh giới (A đến D)',
       saveZone: 'Lưu & kích hoạt vùng',
       deactivateZone: 'Tắt vùng đang bật',
+      fitZone: 'Thu gọn vùng',
       auditHistory: 'Lịch sử thay đổi',
       restoreVersion: 'Khôi phục phiên bản',
       mfaTitle: 'Xác minh hai bước',
@@ -568,6 +639,27 @@ export const translations: Record<Locale, TranslationCatalog> = {
       oneTimeTokenTitle: 'Mã thiết bị dùng một lần',
       oneTimeTokenWarn:
         'Hãy sao chép mã ngay bây giờ. Vì lý do bảo mật, hệ thống chỉ lưu mã băm một chiều và không hiển thị lại.',
+      devicesWorkflowTitle: 'Quy trình liên kết thiết bị của trẻ',
+      devicesStep1:
+        'Đăng nhập ứng dụng CLMS trên điện thoại của trẻ bằng chính tài khoản phụ huynh này.',
+      devicesStep2: 'Xác nhận hộp thoại đăng ký thiết bị ngay trên điện thoại của trẻ.',
+      devicesStep3: 'Chọn thiết bị đã đăng ký bên dưới và liên kết với hồ sơ trẻ tương ứng.',
+      registeredDevicesTitle: 'Thiết bị đã đăng ký',
+      filterAll: 'Tất cả',
+      filterUnassigned: 'Chưa gán trẻ',
+      filterLinked: 'Đã liên kết',
+      refreshDevices: 'Làm mới',
+      unassignedBadge: 'Chưa gán trẻ',
+      linkedToPrefix: 'Đã gán',
+      selectChildPlaceholder: '-- Chưa gán trẻ --',
+      linkDeviceBtn: 'Liên kết trẻ',
+      saveLinkBtn: 'Lưu liên kết',
+      renameDevice: 'Đổi tên',
+      revokeDevice: 'Thu hồi',
+      noRegisteredDevices:
+        'Chưa có thiết bị nào được đăng ký. Hãy đăng nhập bằng tài khoản phụ huynh này trên điện thoại của trẻ.',
+      needChildFirst: 'Hãy tạo hồ sơ trẻ ở thẻ Trẻ & Lời mời trước khi liên kết thiết bị.',
+      goToChildrenTab: 'Tạo hồ sơ trẻ',
     },
     settings: {
       title: 'Tài khoản & Bảo mật',

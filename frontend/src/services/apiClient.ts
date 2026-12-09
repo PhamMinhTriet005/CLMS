@@ -254,6 +254,26 @@ export class ClmsApiClient {
 
   // --- Devices & Pairings ---
 
+  listAllDevices(): Promise<TrackingDevice[]> {
+    return this.request<TrackingDevice[]>('/devices');
+  }
+
+  updateDevice(
+    deviceId: string,
+    payload: {childId?: string | null; deviceName?: string | null},
+  ): Promise<TrackingDevice> {
+    return this.request<TrackingDevice>(`/devices/${encodeURIComponent(deviceId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  revokeDeviceById(deviceId: string): Promise<{message: string}> {
+    return this.request<{message: string}>(`/devices/${encodeURIComponent(deviceId)}`, {
+      method: 'DELETE',
+    });
+  }
+
   listDevices(childId: string): Promise<TrackingDevice[]> {
     return this.request<TrackingDevice[]>(`/children/${encodeURIComponent(childId)}/devices`);
   }

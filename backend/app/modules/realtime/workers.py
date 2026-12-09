@@ -164,6 +164,7 @@ class RealtimeWorkers:
                         db.scalars(
                             select(ChildTrackingDevice).where(
                                 ChildTrackingDevice.device_status == "ACTIVE",
+                                ChildTrackingDevice.child_id.is_not(None),
                                 (
                                     (ChildTrackingDevice.last_seen_at.is_not(None))
                                     & (ChildTrackingDevice.last_seen_at < cutoff)

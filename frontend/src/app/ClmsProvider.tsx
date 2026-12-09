@@ -53,6 +53,7 @@ export interface ClmsContextValue {
   authReady: boolean;
   childrenList: ChildProfile[];
   invitations: ChildInvitation[];
+  allDevices: TrackingDevice[];
   devicesByChild: Record<string, TrackingDevice[]>;
   locationsByChild: Record<string, LocationPoint | null>;
   trailsByChild: Record<string, Coordinate[]>;
@@ -83,6 +84,7 @@ export function ClmsProvider({children}: {children: ReactNode}) {
   const [authReady, setAuthReady] = useState(false);
   const [childrenList, setChildrenList] = useState<ChildProfile[]>([]);
   const [invitations, setInvitations] = useState<ChildInvitation[]>([]);
+  const [allDevices, setAllDevices] = useState<TrackingDevice[]>([]);
   const [devicesByChild, setDevicesByChild] = useState<Record<string, TrackingDevice[]>>({});
   const [locationsByChild, setLocationsByChild] = useState<Record<string, LocationPoint | null>>(
     {},
@@ -160,14 +162,16 @@ export function ClmsProvider({children}: {children: ReactNode}) {
   );
 
   const refreshAllWithClient = useCallback(async (client: ClmsApiClient) => {
-    const [me, children, pendingInvites] = await Promise.all([
+    const [me, children, pendingInvites, registeredDevices] = await Promise.all([
       client.getMe(),
       client.listChildren(),
       client.listPendingInvitations().catch(() => [] as ChildInvitation[]),
+      client.listAllDevices().catch(() => [] as TrackingDevice[]),
     ]);
     setParent(me);
     setChildrenList(children);
     setInvitations(pendingInvites);
+    setAllDevices(registeredDevices);
 
     const nextDevices: Record<string, TrackingDevice[]> = {};
     const nextLocations: Record<string, LocationPoint | null> = {};
@@ -216,6 +220,7 @@ export function ClmsProvider({children}: {children: ReactNode}) {
     setParent(null);
     setChildrenList([]);
     setInvitations([]);
+    setAllDevices([]);
     setDevicesByChild({});
     setLocationsByChild({});
     setTrailsByChild({});
@@ -332,6 +337,7 @@ export function ClmsProvider({children}: {children: ReactNode}) {
         authReady,
         childrenList,
         invitations,
+        allDevices,
         devicesByChild,
         locationsByChild,
         trailsByChild,

@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Crosshair, Layers} from 'lucide-react';
+import {Crosshair, Layers, Loader2, LocateFixed, X} from 'lucide-react';
 import {
   Circle,
   CircleMarker,
@@ -11,19 +11,37 @@ import {
   useMap,
   useMapEvent,
 } from 'react-leaflet';
+import {
+  MapSearchControl,
+  requestCurrentPosition,
+  type GeolocationFix,
+} from '../../components/MapSearchControl';
+import {useOptionalI18n} from '../../i18n/I18nContext';
 import type {Coordinate, LocationPoint, SafeZone} from '../../types/clms';
-import {useI18n} from '../../i18n/I18nContext';
 import {formatTime} from './freshness';
 
 const toLatLng = (coord: Coordinate): [number, number] => [coord.latitude, coord.longitude];
 
+interface FlyTarget {
+  coord: Coordinate;
+  zoom: number;
+  nonce: number;
+}
+
+interface SearchPin {
+  coord: Coordinate;
+  label: string;
+}
+
 function MapAutoFollow({
   position,
   follow,
+  flyTarget,
   onUserPan,
 }: {
   position: Coordinate | null;
   follow: boolean;
+  flyTarget: FlyTarget | null;
   onUserPan: () => void;
 }) {
   const map = useMap();
@@ -34,6 +52,13 @@ function MapAutoFollow({
       map.setView(toLatLng(position), map.getZoom(), {animate: false});
     }
   }, [map, position, follow]);
+
+  useEffect(() => {
+    if (!flyTarget) {
+      return;
+    }
+    map.setView(toLatLng(flyTarget.coord), flyTarget.zoom, {animate: true});
+  }, [flyTarget, map]);
 
   useEffect(() => {
     const observer = new ResizeObserver(() => map.invalidateSize());
@@ -55,7 +80,8 @@ interface TrackingMapProps {
 
 /**
  * Interactive Leaflet monitoring map displaying OpenStreetMap tiles (with
- * graceful coordinate-grid fallback), active safe zone, accuracy ring, and trail.
+ * graceful coordinate-grid fallback), active safe zone, place search, and
+ * parent geolocation.
  */
 export default function TrackingMap({
   childName,
@@ -65,10 +91,15 @@ export default function TrackingMap({
   isFresh,
   geofenceStatus,
 }: TrackingMapProps) {
-  const {t} = useI18n();
+  const {t} = useOptionalI18n();
   const [follow, setFollow] = useState(true);
   const [showTiles, setShowTiles] = useState(true);
   const [tileError, setTileError] = useState(false);
+  const [flyTarget, setFlyTarget] = useState<FlyTarget | null>(null);
+  const [userFix, setUserFix] = useState<GeolocationFix | null>(null);
+  const [searchPin, setSearchPin] = useState<SearchPin | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState('');
 
   const currentCoord = location
     ? {latitude: location.latitude, longitude: location.longitude}
@@ -90,6 +121,28 @@ export default function TrackingMap({
   const attribution =
     (import.meta.env.VITE_TILE_ATTRIBUTION as string | undefined) ||
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+  async function handleMyLocation() {
+    setGeoError('');
+    setLocating(true);
+    try {
+      const fix = await requestCurrentPosition();
+      setUserFix(fix);
+      setFollow(false);
+      setFlyTarget({coord: fix.coord, zoom: 16, nonce: Date.now()});
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'unavailable';
+      if (reason === 'denied') {
+        setGeoError(t.monitoring.geoDenied);
+      } else if (reason === 'unsupported') {
+        setGeoError(t.monitoring.geoUnsupported);
+      } else {
+        setGeoError(t.monitoring.geoUnavailable);
+      }
+    } finally {
+      setLocating(false);
+    }
+  }
 
   return (
     <div className="leaflet-frame">
@@ -151,6 +204,40 @@ export default function TrackingMap({
           />
         )}
 
+        {userFix && (
+          <>
+            {userFix.accuracyMeters !== null && (
+              <Circle
+                center={toLatLng(userFix.coord)}
+                radius={Math.min(userFix.accuracyMeters, 250)}
+                pathOptions={{
+                  color: '#1A73E8',
+                  weight: 1,
+                  fillColor: '#1A73E8',
+                  fillOpacity: 0.1,
+                }}
+              />
+            )}
+            <CircleMarker
+              center={toLatLng(userFix.coord)}
+              radius={6}
+              pathOptions={{color: '#FFFFFF', fillColor: '#1A73E8', fillOpacity: 1, weight: 2}}
+            >
+              <Tooltip direction="bottom">{t.monitoring.yourLocation}</Tooltip>
+            </CircleMarker>
+          </>
+        )}
+
+        {searchPin && (
+          <CircleMarker
+            center={toLatLng(searchPin.coord)}
+            radius={6}
+            pathOptions={{color: '#FFFFFF', fillColor: '#D93025', fillOpacity: 1, weight: 2}}
+          >
+            <Tooltip direction="top">{searchPin.label}</Tooltip>
+          </CircleMarker>
+        )}
+
         {location && currentCoord && (
           <>
             <Circle
@@ -178,11 +265,34 @@ export default function TrackingMap({
         <MapAutoFollow
           position={currentCoord}
           follow={follow}
+          flyTarget={flyTarget}
           onUserPan={() => setFollow(false)}
         />
       </MapContainer>
 
+      <MapSearchControl
+        biasCenter={currentCoord ?? userFix?.coord ?? null}
+        onSelect={(item) => {
+          const coord = {latitude: item.latitude, longitude: item.longitude};
+          setGeoError('');
+          setFollow(false);
+          setSearchPin({coord, label: item.shortName});
+          setFlyTarget({coord, zoom: 16, nonce: Date.now()});
+        }}
+      />
+
       <div className="map-overlay-controls">
+        <button
+          type="button"
+          className="map-chip"
+          disabled={locating}
+          aria-label={t.monitoring.myLocation}
+          onClick={() => void handleMyLocation()}
+        >
+          {locating ? <Loader2 size={14} className="spin" /> : <LocateFixed size={14} />}
+          {locating ? t.monitoring.locating : t.monitoring.myLocation}
+        </button>
+
         <button
           type="button"
           className="map-chip"
@@ -199,27 +309,34 @@ export default function TrackingMap({
           type="button"
           className="map-chip"
           disabled={!currentCoord}
-          onClick={() => setFollow(true)}
+          onClick={() => {
+            if (currentCoord) {
+              setFlyTarget({coord: currentCoord, zoom: 16, nonce: Date.now()});
+            }
+            setFollow(true);
+          }}
         >
           <Crosshair size={14} />
           {t.monitoring.recenter}
         </button>
       </div>
 
+      {geoError && (
+        <div className="map-status-toast map-status-toast-error" role="status">
+          <span>{geoError}</span>
+          <button
+            type="button"
+            className="map-search-clear"
+            aria-label={t.common.close}
+            onClick={() => setGeoError('')}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
       {tileError && !showTiles && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 12,
-            left: 12,
-            zIndex: 10,
-            padding: '6px 10px',
-            borderRadius: 8,
-            background: 'rgba(255, 255, 255, 0.94)',
-            fontSize: '0.75rem',
-            color: '#64748B',
-          }}
-        >
+        <div className="map-status-toast">
           Street map tiles unavailable; showing coordinate grid.
         </div>
       )}

@@ -1,4 +1,4 @@
-import {lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
 import {Link, useNavigate, useParams} from 'react-router-dom';
 import {History, RotateCcw, Shield, Trash2} from 'lucide-react';
 import {useClms} from '../../app/ClmsProvider';
@@ -59,6 +59,7 @@ export function ZonesPage() {
   const [success, setSuccess] = useState('');
   const [auditEntries, setAuditEntries] = useState<SafeZoneAuditEntry[]>([]);
   const [pendingAction, setPendingAction] = useState<PendingZoneAction | null>(null);
+  const userEditedCoordsRef = useRef(false);
 
   const currentDraftKey = `${childId}:${activeZone?.zoneId ?? 'none'}:${activeZone?.configurationVersion ?? 0}`;
   if (currentDraftKey !== draftKey) {
@@ -71,6 +72,10 @@ export function ZonesPage() {
     setError('');
     setActiveVertex(0);
   }
+
+  useEffect(() => {
+    userEditedCoordsRef.current = false;
+  }, [currentDraftKey]);
 
   const loadAudit = useCallback(async () => {
     if (!childId) {
@@ -172,6 +177,7 @@ export function ZonesPage() {
     if (busy) {
       return;
     }
+    userEditedCoordsRef.current = true;
     setSuccess('');
     if (draft.type === 'circle') {
       setDraft((prev) => ({
@@ -187,6 +193,21 @@ export function ZonesPage() {
       return {...prev, vertices: nextVertices};
     });
     setActiveVertex((prev) => (prev + 1) % 4);
+  }
+
+  function handleAutoLocate(coord: Coordinate) {
+    if (userEditedCoordsRef.current || activeZone || activeLocation) {
+      return;
+    }
+    setDraft((prev) =>
+      prev.type === 'circle'
+        ? {
+            ...prev,
+            latitude: coord.latitude.toFixed(6),
+            longitude: coord.longitude.toFixed(6),
+          }
+        : prev,
+    );
   }
 
   function handleSaveSubmit(event: FormEvent) {
@@ -341,9 +362,10 @@ export function ZonesPage() {
                       type="number"
                       step="any"
                       value={draft.latitude}
-                      onChange={(event) =>
-                        setDraft((prev) => ({...prev, latitude: event.target.value}))
-                      }
+                      onChange={(event) => {
+                        userEditedCoordsRef.current = true;
+                        setDraft((prev) => ({...prev, latitude: event.target.value}));
+                      }}
                       disabled={busy}
                     />
                     <input
@@ -352,9 +374,10 @@ export function ZonesPage() {
                       type="number"
                       step="any"
                       value={draft.longitude}
-                      onChange={(event) =>
-                        setDraft((prev) => ({...prev, longitude: event.target.value}))
-                      }
+                      onChange={(event) => {
+                        userEditedCoordsRef.current = true;
+                        setDraft((prev) => ({...prev, longitude: event.target.value}));
+                      }}
                       disabled={busy}
                     />
                   </div>
@@ -462,6 +485,9 @@ export function ZonesPage() {
               onPoint={handlePlaceCoordinate}
               disabled={busy}
               defaultTiles
+              mode={draft.type}
+              autoLocate={!activeZone && !activeLocation}
+              onAutoLocate={handleAutoLocate}
             />
           </Suspense>
 

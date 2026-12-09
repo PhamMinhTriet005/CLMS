@@ -1,33 +1,32 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {
   Check,
-  Copy,
-  KeyRound,
+  Link2,
+  Pencil,
   Phone,
   Plus,
+  RefreshCw,
   Shield,
   Smartphone,
   Trash2,
   UserPlus,
   Users,
+  Watch,
+  X,
 } from 'lucide-react';
 import {useClms} from '../../app/ClmsProvider';
-import {Modal} from '../../components/Modal';
 import {useI18n} from '../../i18n/I18nContext';
-import type {
-  ChildAccessRecord,
-  DeviceRegistrationResult,
-  EmergencyContact,
-} from '../../types/clms';
+import type {ChildAccessRecord, EmergencyContact, TrackingDevice} from '../../types/clms';
 import {formatDateTime} from '../monitoring/freshness';
 
 type FamilyTab = 'children' | 'devices' | 'access' | 'contacts';
+type DeviceFilter = 'all' | 'unassigned' | 'linked';
 
 /**
- * Family, tracking device, co-guardian access, and emergency contact hub.
+ * Family, registered-device linking, co-guardian access, and emergency contact hub.
  */
 export function FamilyPage() {
-  const {api, childrenList, invitations, devicesByChild, refreshAll} = useClms();
+  const {api, childrenList, invitations, allDevices, refreshAll} = useClms();
   const {t} = useI18n();
 
   const [activeTab, setActiveTab] = useState<FamilyTab>('children');
@@ -40,17 +39,16 @@ export function FamilyPage() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Device filter, link selections, and inline rename state
+  const [deviceFilter, setDeviceFilter] = useState<DeviceFilter>('all');
+  const [draftLinkByDevice, setDraftLinkByDevice] = useState<Record<string, string>>({});
+  const [editingDeviceId, setEditingDeviceId] = useState<string | null>(null);
+  const [editingDeviceName, setEditingDeviceName] = useState('');
+
   // Add Child form
   const [childName, setChildName] = useState('');
   const [childBirthDate, setChildBirthDate] = useState('');
   const [childRel, setChildRel] = useState('PARENT');
-
-  // Register Device form
-  const [deviceType, setDeviceType] = useState('SMARTPHONE');
-  const [deviceName, setDeviceName] = useState('');
-  const [deviceIdentifier, setDeviceIdentifier] = useState('');
-  const [issuedDevice, setIssuedDevice] = useState<DeviceRegistrationResult | null>(null);
-  const [tokenCopied, setTokenCopied] = useState(false);
 
   // Co-guardian invite form
   const [inviteUsername, setInviteUsername] = useState('');
@@ -69,7 +67,26 @@ export function FamilyPage() {
 
   const selectedChild = childrenList.find((c) => c.childId === childId) ?? null;
   const isGuardian = selectedChild?.accessRole !== 'VIEWER';
-  const devices = devicesByChild[childId] ?? [];
+  const guardianChildren = childrenList.filter((c) => c.accessRole !== 'VIEWER');
+
+  const unassignedCount = allDevices.filter((d) => !d.childId).length;
+  const filteredDevices = allDevices.filter((device) => {
+    if (deviceFilter === 'unassigned') {
+      return !device.childId;
+    }
+    if (deviceFilter === 'linked') {
+      return Boolean(device.childId);
+    }
+    return true;
+  });
+
+  const canManageDevice = (device: TrackingDevice): boolean => {
+    if (!device.childId) {
+      return true;
+    }
+    const child = childrenList.find((c) => c.childId === device.childId);
+    return child?.accessRole !== 'VIEWER';
+  };
 
   const loadChildGovernance = useCallback(async () => {
     if (!childId) {
@@ -135,27 +152,59 @@ export function FamilyPage() {
     }
   }
 
-  async function handleRegisterDevice(event: FormEvent) {
-    event.preventDefault();
-    if (!childId) {
-      return;
-    }
+  async function handleLinkDevice(device: TrackingDevice, targetChildId: string | null) {
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const result = await api.registerDevice(childId, {
-        deviceType,
-        deviceName: deviceName.trim() || undefined,
-        identifier: deviceIdentifier.trim(),
+      const updated = await api.updateDevice(device.deviceId, {childId: targetChildId});
+      setDraftLinkByDevice((prev) => {
+        const next = {...prev};
+        delete next[device.deviceId];
+        return next;
       });
-      setDeviceName('');
-      setDeviceIdentifier('');
-      setTokenCopied(false);
-      setIssuedDevice(result);
       await refreshAll();
+      setNotice(
+        updated.childName
+          ? `Linked ${updated.deviceName || updated.deviceType} to ${updated.childName}.`
+          : `Unlinked ${updated.deviceName || updated.deviceType}.`,
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not register device.');
+      setError(err instanceof Error ? err.message : 'Could not update device link.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSaveDeviceName(device: TrackingDevice) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.updateDevice(device.deviceId, {
+        deviceName: editingDeviceName.trim() || null,
+      });
+      setEditingDeviceId(null);
+      setEditingDeviceName('');
+      await refreshAll();
+      setNotice('Device name updated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rename device.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRevokeDevice(device: TrackingDevice) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.revokeDeviceById(device.deviceId);
+      await refreshAll();
+      setNotice('Device revoked.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not revoke device.');
     } finally {
       setBusy(false);
     }
@@ -219,7 +268,7 @@ export function FamilyPage() {
           <p>{t.family.subtitle}</p>
         </div>
 
-        {childrenList.length > 0 && (
+        {childrenList.length > 0 && activeTab !== 'devices' && (
           <div>
             <label className="sr-only" htmlFor="family-child-select">
               Active child
@@ -257,7 +306,12 @@ export function FamilyPage() {
           {(
             [
               ['children', t.family.tabChildren],
-              ['devices', t.family.tabDevices],
+              [
+                'devices',
+                unassignedCount > 0
+                  ? `${t.family.tabDevices} (${unassignedCount})`
+                  : t.family.tabDevices,
+              ],
               ['access', t.family.tabAccess],
               ['contacts', t.family.tabContacts],
             ] as const
@@ -285,7 +339,7 @@ export function FamilyPage() {
           <section className="panel">
             <div className="panel-header">
               <h2>{t.family.addChild}</h2>
-              <Plus size={18} color="#1488D8" />
+              <Plus size={18} color="#1A73E8" />
             </div>
             <form
               className="panel-body"
@@ -337,7 +391,7 @@ export function FamilyPage() {
           <section className="panel">
             <div className="panel-header">
               <h2>Linked Children ({childrenList.length})</h2>
-              <Users size={18} color="#1488D8" />
+              <Users size={18} color="#1A73E8" />
             </div>
             {childrenList.length === 0 ? (
               <div className="panel-body small muted">No children linked yet.</div>
@@ -395,119 +449,250 @@ export function FamilyPage() {
       )}
 
       {activeTab === 'devices' && (
-        <div className="two-col-grid">
+        <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
           <section className="panel">
             <div className="panel-header">
-              <h2>{t.family.registerDevice}</h2>
-              <Smartphone size={18} color="#1488D8" />
+              <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                <Smartphone size={18} color="#1A73E8" />
+                <h2>{t.family.devicesWorkflowTitle}</h2>
+              </div>
             </div>
-            <form
-              className="panel-body"
-              onSubmit={handleRegisterDevice}
-              style={{display: 'flex', flexDirection: 'column', gap: 14}}
-            >
-              <div className="field">
-                <label htmlFor="dev-type">Device type</label>
-                <select
-                  id="dev-type"
-                  className="input"
-                  value={deviceType}
-                  onChange={(event) => setDeviceType(event.target.value)}
-                  disabled={!isGuardian || !childId}
-                >
-                  <option value="SMARTPHONE">SMARTPHONE</option>
-                  <option value="SMARTWATCH">SMARTWATCH</option>
-                </select>
+            <div className="panel-body">
+              <div className="workflow-steps-grid">
+                <div className="workflow-step-card">
+                  <span className="workflow-step-num">1</span>
+                  <p className="small">{t.family.devicesStep1}</p>
+                </div>
+                <div className="workflow-step-card">
+                  <span className="workflow-step-num">2</span>
+                  <p className="small">{t.family.devicesStep2}</p>
+                </div>
+                <div className="workflow-step-card">
+                  <span className="workflow-step-num">3</span>
+                  <p className="small">{t.family.devicesStep3}</p>
+                </div>
               </div>
-              <div className="field">
-                <label htmlFor="dev-name">Friendly name (optional)</label>
-                <input
-                  id="dev-name"
-                  className="input"
-                  placeholder="e.g., Minh An's Pixel"
-                  value={deviceName}
-                  onChange={(event) => setDeviceName(event.target.value)}
-                  disabled={!isGuardian || !childId}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="dev-identifier">Unique device identifier / serial</label>
-                <input
-                  id="dev-identifier"
-                  className="input"
-                  minLength={4}
-                  placeholder="e.g., android-pixel-001"
-                  value={deviceIdentifier}
-                  onChange={(event) => setDeviceIdentifier(event.target.value)}
-                  required
-                  disabled={!isGuardian || !childId}
-                />
-              </div>
-              <div className="form-actions-end">
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={busy || !isGuardian || !childId}
-                >
-                  <KeyRound size={15} />
-                  {t.family.registerDevice}
-                </button>
-              </div>
-            </form>
+            </div>
           </section>
 
-          <section className="panel">
-            <div className="panel-header">
-              <h2>
-                Devices for {selectedChild?.fullName ?? 'Child'} ({devices.length})
-              </h2>
+          {guardianChildren.length === 0 && (
+            <div className="alert-banner alert-banner-info" role="status">
+              <span className="small" style={{flex: 1}}>
+                {t.family.needChildFirst}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => setActiveTab('children')}
+              >
+                {t.family.goToChildrenTab}
+              </button>
             </div>
-            {devices.length === 0 ? (
-              <div className="panel-body small muted">No tracking devices registered yet.</div>
-            ) : (
-              devices.map((device) => (
-                <div key={device.deviceId} className="list-row">
-                  <div>
-                    <strong style={{display: 'block'}}>
-                      {device.deviceName || device.deviceType}
-                    </strong>
-                    <span className="tiny muted mono" style={{display: 'block'}}>
-                      {device.deviceId}
-                    </span>
-                    <span className="tiny muted">
-                      Last seen: {formatDateTime(device.lastSeenAt)}
-                    </span>
-                  </div>
-                  <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-                    <span
-                      className={`badge ${
-                        device.deviceStatus === 'ACTIVE' ? 'badge-success' : 'badge-neutral'
-                      }`}
+          )}
+
+          <section className="panel">
+            <div className="panel-header" style={{flexWrap: 'wrap', gap: 12}}>
+              <h2>
+                {t.family.registeredDevicesTitle} ({filteredDevices.length})
+              </h2>
+
+              <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
+                <div className="tab-group" role="group" aria-label="Filter devices">
+                  {(
+                    [
+                      ['all', t.family.filterAll],
+                      ['unassigned', t.family.filterUnassigned],
+                      ['linked', t.family.filterLinked],
+                    ] as const
+                  ).map(([filterKey, label]) => (
+                    <button
+                      key={filterKey}
+                      type="button"
+                      aria-pressed={deviceFilter === filterKey}
+                      onClick={() => setDeviceFilter(filterKey)}
                     >
-                      {device.deviceStatus}
-                    </span>
-                    {device.deviceStatus === 'ACTIVE' && isGuardian && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-danger"
-                        disabled={busy}
-                        onClick={async () => {
-                          setBusy(true);
-                          try {
-                            await api.revokeDevice(childId, device.deviceId);
-                            await refreshAll();
-                            setNotice('Device revoked.');
-                          } finally {
-                            setBusy(false);
-                          }
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void refreshAll().finally(() => setBusy(false));
+                  }}
+                >
+                  <RefreshCw size={14} />
+                  {t.family.refreshDevices}
+                </button>
+              </div>
+            </div>
+
+            {filteredDevices.length === 0 ? (
+              <div className="panel-body small muted">{t.family.noRegisteredDevices}</div>
+            ) : (
+              filteredDevices.map((device) => {
+                const editable = canManageDevice(device);
+                const selectedLink = draftLinkByDevice[device.deviceId] ?? (device.childId ?? '');
+                const hasLinkChange = selectedLink !== (device.childId ?? '');
+                const isEditingName = editingDeviceId === device.deviceId;
+                const linkedChildName =
+                  device.childName ??
+                  childrenList.find((c) => c.childId === device.childId)?.fullName ??
+                  null;
+
+                return (
+                  <div key={device.deviceId} className="list-row" style={{flexWrap: 'wrap'}}>
+                    <div className="list-row-left">
+                      <div
+                        className="list-icon"
+                        style={{
+                          background: device.childId ? '#E8F0FE' : '#FEF7E0',
+                          color: device.childId ? '#1967D2' : '#B06000',
                         }}
                       >
-                        Revoke
-                      </button>
-                    )}
+                        {device.deviceType === 'SMARTWATCH' ? (
+                          <Watch size={18} />
+                        ) : (
+                          <Smartphone size={18} />
+                        )}
+                      </div>
+
+                      <div style={{minWidth: 0, flex: 1}}>
+                        {isEditingName ? (
+                          <div style={{display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                            <input
+                              type="text"
+                              className="input"
+                              aria-label="Device friendly name"
+                              style={{width: 'auto', minWidth: 180, height: 34}}
+                              value={editingDeviceName}
+                              onChange={(event) => setEditingDeviceName(event.target.value)}
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              disabled={busy}
+                              aria-label="Save device name"
+                              onClick={() => void handleSaveDeviceName(device)}
+                            >
+                              <Check size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              aria-label={t.common.cancel}
+                              onClick={() => {
+                                setEditingDeviceId(null);
+                                setEditingDeviceName('');
+                              }}
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
+                            <strong>{device.deviceName || device.deviceType}</strong>
+                            {device.deviceStatus === 'ACTIVE' && editable && (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                style={{minHeight: 26, padding: '2px 8px'}}
+                                aria-label={`${t.family.renameDevice} ${device.deviceName || device.deviceType}`}
+                                onClick={() => {
+                                  setEditingDeviceId(device.deviceId);
+                                  setEditingDeviceName(device.deviceName ?? '');
+                                }}
+                              >
+                                <Pencil size={12} />
+                                {t.family.renameDevice}
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4}}>
+                          <span className="tiny muted mono">{device.deviceId.slice(0, 8)}</span>
+                          <span className="tiny muted">· {device.deviceType}</span>
+                          <span className="tiny muted">
+                            · Last seen: {formatDateTime(device.lastSeenAt)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="device-link-controls">
+                      <span
+                        className={`badge ${
+                          device.childId ? 'badge-primary' : 'badge-warning'
+                        }`}
+                      >
+                        {device.childId
+                          ? `${t.family.linkedToPrefix} · ${linkedChildName ?? device.childId.slice(0, 8)}`
+                          : t.family.unassignedBadge}
+                      </span>
+
+                      <span
+                        className={`badge ${
+                          device.deviceStatus === 'ACTIVE' ? 'badge-success' : 'badge-neutral'
+                        }`}
+                      >
+                        {device.deviceStatus}
+                      </span>
+
+                      {device.deviceStatus === 'ACTIVE' && editable && (
+                        <>
+                          <select
+                            className="input"
+                            style={{width: 'auto', minWidth: 185, height: 34}}
+                            aria-label={`Assign child for ${device.deviceName || device.deviceId}`}
+                            value={selectedLink}
+                            disabled={busy}
+                            onChange={(event) => {
+                              const nextChild = event.target.value;
+                              setDraftLinkByDevice((prev) => ({
+                                ...prev,
+                                [device.deviceId]: nextChild,
+                              }));
+                            }}
+                          >
+                            <option value="">{t.family.selectChildPlaceholder}</option>
+                            {guardianChildren.map((child) => (
+                              <option key={child.childId} value={child.childId}>
+                                {child.fullName}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            disabled={busy || !hasLinkChange}
+                            onClick={() =>
+                              void handleLinkDevice(device, selectedLink || null)
+                            }
+                          >
+                            <Link2 size={14} />
+                            {device.childId ? t.family.saveLinkBtn : t.family.linkDeviceBtn}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            disabled={busy}
+                            onClick={() => void handleRevokeDevice(device)}
+                          >
+                            {t.family.revokeDevice}
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </section>
         </div>
@@ -518,7 +703,7 @@ export function FamilyPage() {
           <section className="panel">
             <div className="panel-header">
               <h2>{t.family.inviteParent}</h2>
-              <UserPlus size={18} color="#1488D8" />
+              <UserPlus size={18} color="#1A73E8" />
             </div>
             <form
               className="panel-body"
@@ -579,7 +764,7 @@ export function FamilyPage() {
           <section className="panel">
             <div className="panel-header">
               <h2>Authorized Parents & Guardians</h2>
-              <Shield size={18} color="#1488D8" />
+              <Shield size={18} color="#1A73E8" />
             </div>
             {!isGuardian ? (
               <div className="panel-body small muted">
@@ -647,7 +832,7 @@ export function FamilyPage() {
           <section className="panel">
             <div className="panel-header">
               <h2>{t.family.addContact}</h2>
-              <Phone size={18} color="#1488D8" />
+              <Phone size={18} color="#1A73E8" />
             </div>
             <form
               className="panel-body"
@@ -757,61 +942,6 @@ export function FamilyPage() {
             )}
           </section>
         </div>
-      )}
-
-      {issuedDevice && (
-        <Modal
-          title={t.family.oneTimeTokenTitle}
-          onClose={() => setIssuedDevice(null)}
-        >
-          <div className="alert-banner alert-banner-warning" style={{marginBottom: 16}}>
-            <span className="small">{t.family.oneTimeTokenWarn}</span>
-          </div>
-
-          <div className="kv-list" style={{marginBottom: 14}}>
-            <div className="kv-row">
-              <dt>Child ID</dt>
-              <dd className="mono tiny">{issuedDevice.device.childId}</dd>
-            </div>
-            <div className="kv-row">
-              <dt>Device ID</dt>
-              <dd className="mono tiny">{issuedDevice.device.deviceId}</dd>
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="issued-device-token">One-time device token</label>
-            <div style={{display: 'flex', gap: 8}}>
-              <input
-                id="issued-device-token"
-                className="input mono small"
-                readOnly
-                value={issuedDevice.deviceToken}
-              />
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={async () => {
-                  await navigator.clipboard?.writeText(issuedDevice.deviceToken);
-                  setTokenCopied(true);
-                }}
-              >
-                {tokenCopied ? <Check size={16} /> : <Copy size={16} />}
-                {tokenCopied ? t.common.copied : t.common.copy}
-              </button>
-            </div>
-          </div>
-
-          <div className="dialog-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setIssuedDevice(null)}
-            >
-              {t.common.close}
-            </button>
-          </div>
-        </Modal>
       )}
     </>
   );

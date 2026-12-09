@@ -1,5 +1,5 @@
-import {useEffect, useRef, useState} from 'react';
-import {Crosshair, Layers} from 'lucide-react';
+import {useEffect, useRef, useState, type SyntheticEvent} from 'react';
+import {Crosshair, Layers, Loader2, LocateFixed, X} from 'lucide-react';
 import {circle, latLngBounds} from 'leaflet';
 import {
   Circle,
@@ -11,20 +11,43 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet';
+import {
+  MapSearchControl,
+  requestCurrentPosition,
+  type GeolocationFix,
+} from '../../components/MapSearchControl';
+import {useOptionalI18n} from '../../i18n/I18nContext';
 import type {Coordinate, SafeZoneFormInput} from '../../types/clms';
 
 const toLatLng = (coord: Coordinate): [number, number] => [coord.latitude, coord.longitude];
+
+interface FlyTarget {
+  coord: Coordinate;
+  zoom: number;
+  nonce: number;
+}
+
+interface SearchPin {
+  coord: Coordinate;
+  label: string;
+}
+
+function stopOverlayClick(event: SyntheticEvent): void {
+  event.stopPropagation();
+}
 
 function PlacementController({
   onPoint,
   input,
   points,
   frameCount,
+  flyTarget,
 }: {
   onPoint: (coord: Coordinate) => void;
   input: SafeZoneFormInput | null;
   points: Coordinate[];
   frameCount: number;
+  flyTarget: FlyTarget | null;
 }) {
   const map = useMap();
   const latestRef = useRef({input, points});
@@ -62,6 +85,13 @@ function PlacementController({
   }, [frameCount, map]);
 
   useEffect(() => {
+    if (!flyTarget) {
+      return;
+    }
+    map.setView(toLatLng(flyTarget.coord), flyTarget.zoom, {animate: true});
+  }, [flyTarget, map]);
+
+  useEffect(() => {
     const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(map.getContainer());
     return () => observer.disconnect();
@@ -76,11 +106,14 @@ interface ZoneMapProps {
   onPoint: (coord: Coordinate) => void;
   disabled: boolean;
   defaultTiles?: boolean;
+  mode?: 'circle' | 'polygon';
+  autoLocate?: boolean;
+  onAutoLocate?: (coord: Coordinate) => void;
 }
 
 /**
- * Interactive Leaflet safe-zone editor supporting click-to-place centers/vertices
- * and explicit bounding-box reframing.
+ * Interactive Leaflet safe-zone editor supporting Google Maps-style place search,
+ * browser geolocation ("My location"), and click-to-place centers/vertices.
  */
 export default function ZoneMap({
   input,
@@ -88,13 +121,75 @@ export default function ZoneMap({
   onPoint,
   disabled,
   defaultTiles = false,
+  mode = 'circle',
+  autoLocate = false,
+  onAutoLocate,
 }: ZoneMapProps) {
+  const {t} = useOptionalI18n();
   const [showTiles, setShowTiles] = useState(defaultTiles);
   const [tileFailed, setTileFailed] = useState(false);
   const [frameCount, setFrameCount] = useState(0);
+  const [flyTarget, setFlyTarget] = useState<FlyTarget | null>(null);
+  const [userFix, setUserFix] = useState<GeolocationFix | null>(null);
+  const [searchPin, setSearchPin] = useState<SearchPin | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState('');
   const [initialCenter] = useState<[number, number]>(() =>
     points[0] ? toLatLng(points[0]) : [10.7721, 106.6578],
   );
+
+  const onAutoLocateRef = useRef(onAutoLocate);
+  useEffect(() => {
+    onAutoLocateRef.current = onAutoLocate;
+  }, [onAutoLocate]);
+
+  useEffect(() => {
+    if (!autoLocate) {
+      return;
+    }
+    let cancelled = false;
+    const locateInitial = async () => {
+      try {
+        const fix = await requestCurrentPosition();
+        if (cancelled) {
+          return;
+        }
+        setUserFix(fix);
+        setFlyTarget({coord: fix.coord, zoom: 16, nonce: Date.now()});
+        onAutoLocateRef.current?.(fix.coord);
+      } catch {
+        // Silent fallback on automatic startup check when permission is not yet granted.
+      }
+    };
+    void locateInitial();
+    return () => {
+      cancelled = true;
+    };
+  }, [autoLocate]);
+
+  async function handleMyLocation() {
+    setGeoError('');
+    setLocating(true);
+    try {
+      const fix = await requestCurrentPosition();
+      setUserFix(fix);
+      setFlyTarget({coord: fix.coord, zoom: 16, nonce: Date.now()});
+      if (!disabled && mode === 'circle') {
+        onPoint(fix.coord);
+      }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'unavailable';
+      if (reason === 'denied') {
+        setGeoError(t.monitoring.geoDenied);
+      } else if (reason === 'unsupported') {
+        setGeoError(t.monitoring.geoUnsupported);
+      } else {
+        setGeoError(t.monitoring.geoUnavailable);
+      }
+    } finally {
+      setLocating(false);
+    }
+  }
 
   const tileUrl =
     (import.meta.env.VITE_TILE_URL as string | undefined) ||
@@ -139,6 +234,40 @@ export default function ZoneMap({
           />
         )}
 
+        {userFix && (
+          <>
+            {userFix.accuracyMeters !== null && (
+              <Circle
+                center={toLatLng(userFix.coord)}
+                radius={Math.min(userFix.accuracyMeters, 250)}
+                pathOptions={{
+                  color: '#1A73E8',
+                  weight: 1,
+                  fillColor: '#1A73E8',
+                  fillOpacity: 0.1,
+                }}
+              />
+            )}
+            <CircleMarker
+              center={toLatLng(userFix.coord)}
+              radius={6}
+              pathOptions={{color: '#FFFFFF', fillColor: '#1A73E8', fillOpacity: 1, weight: 2}}
+            >
+              <Tooltip direction="bottom">{t.monitoring.yourLocation}</Tooltip>
+            </CircleMarker>
+          </>
+        )}
+
+        {searchPin && (
+          <CircleMarker
+            center={toLatLng(searchPin.coord)}
+            radius={6}
+            pathOptions={{color: '#FFFFFF', fillColor: '#D93025', fillOpacity: 1, weight: 2}}
+          >
+            <Tooltip direction="top">{searchPin.label}</Tooltip>
+          </CircleMarker>
+        )}
+
         {points.map((point, index) => (
           <CircleMarker
             key={`${index}-${point.latitude}-${point.longitude}`}
@@ -160,6 +289,7 @@ export default function ZoneMap({
           input={input}
           points={points}
           frameCount={frameCount}
+          flyTarget={flyTarget}
           onPoint={(coord) => {
             if (!disabled) {
               onPoint(coord);
@@ -168,7 +298,35 @@ export default function ZoneMap({
         />
       </MapContainer>
 
-      <div className="map-overlay-controls">
+      <MapSearchControl
+        biasCenter={userFix?.coord ?? points[0] ?? null}
+        onSelect={(item) => {
+          const coord = {latitude: item.latitude, longitude: item.longitude};
+          setGeoError('');
+          setSearchPin({coord, label: item.shortName});
+          setFlyTarget({coord, zoom: 16, nonce: Date.now()});
+          if (!disabled && mode === 'circle') {
+            onPoint(coord);
+          }
+        }}
+      />
+
+      <div
+        className="map-overlay-controls"
+        onClick={stopOverlayClick}
+        onMouseDown={stopOverlayClick}
+      >
+        <button
+          type="button"
+          className="map-chip"
+          disabled={locating}
+          aria-label={t.monitoring.myLocation}
+          onClick={() => void handleMyLocation()}
+        >
+          {locating ? <Loader2 size={14} className="spin" /> : <LocateFixed size={14} />}
+          {locating ? t.monitoring.locating : t.monitoring.myLocation}
+        </button>
+
         <button
           type="button"
           className="map-chip"
@@ -178,7 +336,7 @@ export default function ZoneMap({
           }}
         >
           <Layers size={14} />
-          {showTiles ? 'Grid' : 'Street map'}
+          {showTiles ? t.monitoring.toggleGrid : t.monitoring.toggleStreet}
         </button>
 
         <button
@@ -189,26 +347,26 @@ export default function ZoneMap({
           onClick={() => setFrameCount((count) => count + 1)}
         >
           <Crosshair size={14} />
-          Fit zone
+          {t.zones.fitZone}
         </button>
       </div>
 
-      {tileFailed && !showTiles && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 12,
-            left: 12,
-            zIndex: 10,
-            padding: '6px 10px',
-            borderRadius: 8,
-            background: 'rgba(255, 255, 255, 0.94)',
-            fontSize: '0.75rem',
-            color: '#64748B',
-          }}
-        >
-          Street map tiles unavailable.
+      {geoError && (
+        <div className="map-status-toast map-status-toast-error" role="status">
+          <span>{geoError}</span>
+          <button
+            type="button"
+            className="map-search-clear"
+            aria-label={t.common.close}
+            onClick={() => setGeoError('')}
+          >
+            <X size={13} />
+          </button>
         </div>
+      )}
+
+      {tileFailed && !showTiles && (
+        <div className="map-status-toast">Street map tiles unavailable.</div>
       )}
     </div>
   );

@@ -103,7 +103,7 @@ class ParentChildAccess(Base):
 
 
 class ChildTrackingDevice(Base):
-    """Child tracking smartphone or smartwatch bound to a child profile."""
+    """Child tracking smartphone or smartwatch optionally linked to a child profile."""
 
     __tablename__ = "child_tracking_device"
     __table_args__ = (
@@ -111,7 +111,12 @@ class ChildTrackingDevice(Base):
     )
 
     child_device_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    child_id: Mapped[str] = mapped_column(String(36), ForeignKey("child.child_id"), nullable=False)
+    child_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("child.child_id"), nullable=True
+    )
+    registered_by_parent_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("parent_account.parent_id"), nullable=True
+    )
     device_type: Mapped[str] = mapped_column(String(32), nullable=False)
     device_name: Mapped[str | None] = mapped_column(String(100))
     identifier_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
@@ -131,16 +136,14 @@ class ChildDevicePairing(Base):
             ["parent_id", "child_id"],
             ["parent_child_access.parent_id", "parent_child_access.child_id"],
         ),
-        ForeignKeyConstraint(
-            ["child_device_id", "child_id"],
-            ["child_tracking_device.child_device_id", "child_tracking_device.child_id"],
-        ),
     )
 
     pairing_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     parent_id: Mapped[str] = mapped_column(String(36), nullable=False)
     child_id: Mapped[str] = mapped_column(String(36), nullable=False)
-    child_device_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    child_device_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("child_tracking_device.child_device_id"), nullable=False
+    )
     pairing_status: Mapped[str] = mapped_column(String(16), nullable=False, default="ACTIVE")
     paired_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     unpaired_at: Mapped[datetime | None] = mapped_column(DateTime)
@@ -250,7 +253,9 @@ class AlertEvent(Base):
 
     alert_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     child_id: Mapped[str] = mapped_column(String(36), ForeignKey("child.child_id"), nullable=False)
-    child_device_id: Mapped[str | None] = mapped_column(String(36))
+    child_device_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("child_tracking_device.child_device_id")
+    )
     zone_id: Mapped[str | None] = mapped_column(String(36))
     alert_type: Mapped[str] = mapped_column(String(32), nullable=False)
     alert_status: Mapped[str] = mapped_column(String(16), nullable=False, default="OPEN")
@@ -258,10 +263,6 @@ class AlertEvent(Base):
     details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
     __table_args__ = (
-        ForeignKeyConstraint(
-            ["child_device_id", "child_id"],
-            ["child_tracking_device.child_device_id", "child_tracking_device.child_id"],
-        ),
         ForeignKeyConstraint(
             ["zone_id", "child_id"],
             ["safe_zone.zone_id", "safe_zone.child_id"],

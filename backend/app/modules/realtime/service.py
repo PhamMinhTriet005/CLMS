@@ -34,20 +34,25 @@ from app.shared.time import utc_now_for_db
 
 
 def authenticate_device(
-    db: Session, child_id: str, device_id: str, token: str | None
-) -> ChildTrackingDevice:
-    """Verify device status, child ownership, and Argon2id device token."""
+    db: Session, device_id: str, token: str | None
+) -> tuple[ChildTrackingDevice, str]:
+    """Verify device status, Argon2id token, and active child assignment."""
     if not token:
         raise ApiError(401, "DEVICE_TOKEN_REQUIRED", "A device token is required")
     device = db.get(ChildTrackingDevice, device_id)
     if (
         device is None
-        or device.child_id != child_id
         or device.device_status != "ACTIVE"
         or not verify_secret(token, device.credential_hash)
     ):
         raise ApiError(401, "INVALID_DEVICE_CREDENTIALS", "The device credentials are invalid")
-    return device
+    if device.child_id is None:
+        raise ApiError(
+            409,
+            "DEVICE_NOT_LINKED",
+            "This device has not been linked to a child profile yet",
+        )
+    return device, device.child_id
 
 
 def get_active_parent_ids(db: Session, child_id: str) -> list[str]:
@@ -124,6 +129,7 @@ def _validate_hmac(payload: TelemetryRequest) -> None:
 async def _record_and_broadcast_uncertainty(
     db: Session,
     manager: ParentConnectionManager,
+    child_id: str,
     payload: TelemetryRequest,
     reason_code: str,
     message: str,
@@ -136,12 +142,12 @@ async def _record_and_broadcast_uncertainty(
             AlertEvent.alert_status != "RESOLVED",
         )
     )
-    parent_ids = get_active_parent_ids(db, payload.child_id)
+    parent_ids = get_active_parent_ids(db, child_id)
     alert: AlertEvent | None = None
     if existing_open is None:
         alert = create_alert(
             db,
-            payload.child_id,
+            child_id,
             payload.device_id,
             "LOCATION_UNCERTAIN",
             {
@@ -158,7 +164,7 @@ async def _record_and_broadcast_uncertainty(
         {
             "type": "location.uncertain",
             "data": {
-                "childId": payload.child_id,
+                "childId": child_id,
                 "deviceId": payload.device_id,
                 "timestamp": payload.timestamp.isoformat(),
                 "reasonCode": reason_code,
@@ -173,6 +179,7 @@ async def _record_and_broadcast_uncertainty(
 async def _validate_location(
     db: Session,
     manager: ParentConnectionManager,
+    child_id: str,
     payload: TelemetryRequest,
     previous: dict[str, Any] | None,
 ) -> None:
@@ -186,6 +193,7 @@ async def _validate_location(
         await _record_and_broadcast_uncertainty(
             db,
             manager,
+            child_id,
             payload,
             "GPS_ACCURACY_TOO_LOW",
             "GPS accuracy is outside the accepted limit",
@@ -199,6 +207,7 @@ async def _validate_location(
         await _record_and_broadcast_uncertainty(
             db,
             manager,
+            child_id,
             payload,
             "GPS_SPEED_IMPLAUSIBLE",
             "Reported device speed is implausible",
@@ -219,6 +228,7 @@ async def _validate_location(
             await _record_and_broadcast_uncertainty(
                 db,
                 manager,
+                child_id,
                 payload,
                 "GPS_JUMP_DETECTED",
                 "Location jump exceeds the accepted speed",
@@ -234,6 +244,7 @@ async def _validate_location(
             await _record_and_broadcast_uncertainty(
                 db,
                 manager,
+                child_id,
                 payload,
                 "MOTION_GPS_MISMATCH",
                 "GPS shifted rapidly while device reported stationary motion state",
@@ -327,21 +338,21 @@ async def ingest_telemetry(
     header_token: str | None = None,
 ) -> IngestionResponse:
     """Validate, persist, geofence-evaluate, and broadcast a 1-second telemetry update."""
-    device = authenticate_device(
-        db, payload.child_id, payload.device_id, header_token or payload.device_token
+    device, child_id = authenticate_device(
+        db, payload.device_id, header_token or payload.device_token
     )
     _validate_hmac(payload)
-    previous = await store.get_latest(payload.child_id)
-    await _validate_location(db, manager, payload, previous)
+    previous = await store.get_latest(child_id)
+    await _validate_location(db, manager, child_id, payload, previous)
 
     zone_states, zone_votes, evaluations, voter_disagreement = _evaluate_zones(
-        db, payload.child_id, payload.location.latitude, payload.location.longitude
+        db, child_id, payload.location.latitude, payload.location.longitude
     )
     geofence_status = _overall_geofence_status(zone_states)
 
     document = {
         "messageId": payload.message_id,
-        "childId": payload.child_id,
+        "childId": child_id,
         "childDeviceId": payload.device_id,
         "timestamp": payload.timestamp,
         "location": {
@@ -373,7 +384,7 @@ async def ingest_telemetry(
         if verdict == "UNCERTAIN":
             existing_invalid = db.scalar(
                 select(AlertEvent).where(
-                    AlertEvent.child_id == payload.child_id,
+                    AlertEvent.child_id == child_id,
                     AlertEvent.zone_id == zone_id,
                     AlertEvent.alert_type == "SAFE_ZONE_INVALID",
                     AlertEvent.alert_status != "RESOLVED",
@@ -383,7 +394,7 @@ async def ingest_telemetry(
                 alerts.append(
                     create_alert(
                         db,
-                        payload.child_id,
+                        child_id,
                         payload.device_id,
                         "SAFE_ZONE_INVALID",
                         {
@@ -404,7 +415,7 @@ async def ingest_telemetry(
         alerts.append(
             create_alert(
                 db,
-                payload.child_id,
+                child_id,
                 payload.device_id,
                 alert_type,
                 {
@@ -433,7 +444,7 @@ async def ingest_telemetry(
             alerts.append(
                 create_alert(
                     db,
-                    payload.child_id,
+                    child_id,
                     payload.device_id,
                     "LOW_BATTERY",
                     {"batteryLevel": battery_level},
@@ -459,13 +470,13 @@ async def ingest_telemetry(
 
     db.commit()
 
-    parent_ids = get_active_parent_ids(db, payload.child_id)
+    parent_ids = get_active_parent_ids(db, child_id)
     await manager.broadcast(
         parent_ids,
         {
             "type": "location.updated",
             "data": {
-                "childId": payload.child_id,
+                "childId": child_id,
                 "deviceId": payload.device_id,
                 "timestamp": payload.timestamp.isoformat(),
                 "latitude": payload.location.latitude,
@@ -502,8 +513,8 @@ async def ingest_sos(
     header_token: str | None = None,
 ) -> AlertEvent:
     """Process a high-priority SOS event idempotently and alert all active parents."""
-    device = authenticate_device(
-        db, payload.child_id, payload.device_id, header_token or payload.device_token
+    device, child_id = authenticate_device(
+        db, payload.device_id, header_token or payload.device_token
     )
     existing = db.scalar(
         select(AlertEvent).where(
@@ -526,9 +537,9 @@ async def ingest_sos(
             "longitude": payload.location.longitude,
             "accuracyMeters": payload.location.accuracy_meters,
         }
-    alert = create_alert(db, payload.child_id, payload.device_id, "SOS", details)
+    alert = create_alert(db, child_id, payload.device_id, "SOS", details)
     db.commit()
-    await manager.broadcast(get_active_parent_ids(db, payload.child_id), build_alert_event(alert))
+    await manager.broadcast(get_active_parent_ids(db, child_id), build_alert_event(alert))
     return alert
 
 
