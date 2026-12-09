@@ -3,9 +3,12 @@
 # Whitelist
 !.github/
 !frontend/
+!frontend/**
 !backend/
 !database/
 !docs/
+!docs/frontend/
+!docs/frontend/**
 !.gitignore
 !README.md
 

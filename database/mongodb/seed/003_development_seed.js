@@ -1,3 +1,4 @@
+
 const clms = db.getSiblingDB("clms");
 const now = new Date();
 const older = new Date(now.getTime() - 60_000);
@@ -53,7 +54,9 @@ clms.latest_child_location.insertMany([
     timestamp: now,
     location: { type: "Point", coordinates: [106.6581, 10.7724] },
     accuracy: 4.8,
-    batteryLevel: 83
+    batteryLevel: 83,
+    networkStatus: "CONNECTED",
+    locationSource: "GPS"
   },
   {
     _id: deviceB,
@@ -62,11 +65,27 @@ clms.latest_child_location.insertMany([
     timestamp: now,
     location: { type: "Point", coordinates: [106.6592, 10.7732] },
     accuracy: 6.1,
-    batteryLevel: 91
+    batteryLevel: 91,
+    networkStatus: "CONNECTED",
+    locationSource: "FUSED"
   }
 ]);
 
 clms.device_telemetry.insertMany([
-  { childId: childA, childDeviceId: deviceA, communicationTimestamp: now, batteryLevel: 83, networkStatus: "CONNECTED", deviceActivity: "MOVING" },
-  { childId: childB, childDeviceId: deviceB, communicationTimestamp: now, batteryLevel: 91, networkStatus: "CONNECTED", deviceActivity: "STATIONARY" }
+  {
+    childId: childA,
+    childDeviceId: deviceA,
+    communicationTimestamp: now,
+    batteryLevel: 83,
+    networkStatus: "CONNECTED",
+    deviceActivity: "MOVING"
+  },
+  {
+    childId: childB,
+    childDeviceId: deviceB,
+    communicationTimestamp: now,
+    batteryLevel: 91,
+    networkStatus: "CONNECTED",
+    deviceActivity: "STATIONARY"
+  }
 ]);
