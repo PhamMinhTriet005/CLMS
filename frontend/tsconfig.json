@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "contracts.ts", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"]
 }
