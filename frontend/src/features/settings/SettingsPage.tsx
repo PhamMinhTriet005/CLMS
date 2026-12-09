@@ -1,13 +1,23 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import QRCode from 'qrcode';
-import {Activity, CheckCircle2, KeyRound, RefreshCw, ShieldCheck, User} from 'lucide-react';
+import {Activity, AlertTriangle, CheckCircle2, KeyRound, RefreshCw, ShieldCheck, User} from 'lucide-react';
 import {useClms} from '../../app/ClmsProvider';
 import {useI18n} from '../../i18n/I18nContext';
 import type {HealthStatus, MfaStatusResponse, TotpEnrollResponse} from '../../types/clms';
+import {formatDateTime} from '../monitoring/freshness';
 
-/** Parent account settings, password change, TOTP MFA enrollment, and live system health. */
+/** Parent account settings, password change, TOTP MFA enrollment, and account/service status. */
 export function SettingsPage() {
-  const {api, parent, refreshAll, setMfaToken} = useClms();
+  const {
+    api,
+    parent,
+    childrenList,
+    allDevices,
+    wsStatus,
+    lastSyncedAt,
+    refreshAll,
+    setMfaToken,
+  } = useClms();
   const {t} = useI18n();
 
   const [fullName, setFullName] = useState(parent?.fullName ?? '');
@@ -156,6 +166,22 @@ export function SettingsPage() {
   }
 
   const activeFactor = mfaStatus?.factors.find((item) => item.status === 'ACTIVE') ?? null;
+  const activeDevicesCount = allDevices.filter((item) => item.deviceStatus === 'ACTIVE').length;
+  const isOperational = health?.status === 'ready';
+
+  const wsBadgeClass =
+    wsStatus === 'connected'
+      ? 'badge badge-success'
+      : wsStatus === 'reconnecting'
+        ? 'badge badge-warning'
+        : 'badge badge-danger';
+
+  const wsLabel =
+    wsStatus === 'connected'
+      ? t.monitoring.wsConnected
+      : wsStatus === 'reconnecting'
+        ? t.monitoring.wsReconnecting
+        : t.monitoring.wsDisconnected;
 
   return (
     <>
@@ -401,7 +427,9 @@ export function SettingsPage() {
               disabled={busy}
               onClick={() => {
                 setBusy(true);
-                void loadSecurityAndHealth().finally(() => setBusy(false));
+                void Promise.all([refreshAll().catch(() => undefined), loadSecurityAndHealth()]).finally(
+                  () => setBusy(false),
+                );
               }}
             >
               <RefreshCw size={14} />
@@ -409,28 +437,58 @@ export function SettingsPage() {
             </button>
           </div>
           <div className="panel-body">
-            {health ? (
-              <dl className="kv-list">
-                <div className="kv-row">
-                  <dt>Backend API</dt>
-                  <dd>
-                    <span className="badge badge-success">
-                      <CheckCircle2 size={13} />
-                      {health.status}
-                    </span>
-                  </dd>
+            <dl className="kv-list">
+              <div className="kv-row">
+                <dt>{t.settings.serviceStatus}</dt>
+                <dd>
+                  <span className={`badge ${isOperational ? 'badge-success' : 'badge-warning'}`}>
+                    {isOperational ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+                    {isOperational ? t.settings.operational : t.settings.unavailable}
+                  </span>
+                </dd>
+              </div>
+              <div className="kv-row">
+                <dt>{t.settings.liveChannel}</dt>
+                <dd>
+                  <span className={wsBadgeClass}>{wsLabel}</span>
+                </dd>
+              </div>
+              <div className="kv-row">
+                <dt>{t.settings.linkedFamily}</dt>
+                <dd>
+                  {childrenList.length} {childrenList.length === 1 ? 'child' : 'children'} ·{' '}
+                  {activeDevicesCount} {activeDevicesCount === 1 ? 'active device' : 'active devices'}
+                </dd>
+              </div>
+              <div className="kv-row">
+                <dt>{t.settings.accountStatus}</dt>
+                <dd>
+                  <span className="badge badge-neutral">
+                    {parent?.accountStatus ?? 'ACTIVE'}
+                  </span>
+                </dd>
+              </div>
+              <div className="kv-row">
+                <dt>{t.settings.memberSince}</dt>
+                <dd>{formatDateTime(parent?.createdAt)}</dd>
+              </div>
+              <div className="kv-row">
+                <dt>{t.settings.lastSynced}</dt>
+                <dd>{formatDateTime(lastSyncedAt)}</dd>
+              </div>
+            </dl>
+
+            {import.meta.env.DEV && (
+              <details style={{marginTop: 14, paddingTop: 10, borderTop: '1px solid var(--color-border-subtle)'}}>
+                <summary className="tiny muted" style={{cursor: 'pointer'}}>
+                  {t.settings.devDiagnostics}
+                </summary>
+                <div className="tiny muted mono" style={{marginTop: 8, display: 'grid', gap: 4}}>
+                  <span>API: {health?.status ?? 'unreachable'}</span>
+                  <span>MySQL: {health?.mysql ?? '—'}</span>
+                  <span>Location Store: {health?.locationStore ?? '—'}</span>
                 </div>
-                <div className="kv-row">
-                  <dt>MySQL 8</dt>
-                  <dd>{health.mysql}</dd>
-                </div>
-                <div className="kv-row">
-                  <dt>Location Store</dt>
-                  <dd>{health.locationStore}</dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="small muted">Unable to reach /health/ready.</p>
+              </details>
             )}
           </div>
         </section>

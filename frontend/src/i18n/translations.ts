@@ -214,6 +214,15 @@ export interface TranslationCatalog {
     passwordTitle: string;
     mfaTitle: string;
     healthTitle: string;
+    serviceStatus: string;
+    operational: string;
+    unavailable: string;
+    liveChannel: string;
+    linkedFamily: string;
+    accountStatus: string;
+    memberSince: string;
+    lastSynced: string;
+    devDiagnostics: string;
     enrollTotp: string;
     activateTotp: string;
     revokeTotp: string;
@@ -442,11 +451,20 @@ export const translations: Record<Locale, TranslationCatalog> = {
     },
     settings: {
       title: 'Account & Security Settings',
-      subtitle: 'Update your parent profile, password, two-step verification, and system status.',
+      subtitle: 'Update your parent profile, password, two-step verification, and account status.',
       profileTitle: 'Parent Profile',
       passwordTitle: 'Change Password',
       mfaTitle: 'Two-Step Verification (TOTP)',
-      healthTitle: 'System Status',
+      healthTitle: 'Account & Service Status',
+      serviceStatus: 'Monitoring service',
+      operational: 'All systems operational',
+      unavailable: 'Service temporarily unavailable',
+      liveChannel: 'Live alert channel',
+      linkedFamily: 'Linked family',
+      accountStatus: 'Account status',
+      memberSince: 'Member since',
+      lastSynced: 'Last synced',
+      devDiagnostics: 'Diagnostics (development mode only)',
       enrollTotp: 'Set up authenticator app',
       activateTotp: 'Activate verification',
       revokeTotp: 'Remove authenticator',
@@ -673,11 +691,20 @@ export const translations: Record<Locale, TranslationCatalog> = {
     },
     settings: {
       title: 'Tài khoản & Bảo mật',
-      subtitle: 'Cập nhật hồ sơ phụ huynh, đổi mật khẩu, xác minh hai bước và trạng thái hệ thống.',
+      subtitle: 'Cập nhật hồ sơ phụ huynh, đổi mật khẩu, xác minh hai bước và trạng thái tài khoản.',
       profileTitle: 'Hồ sơ phụ huynh',
       passwordTitle: 'Đổi mật khẩu',
       mfaTitle: 'Xác minh hai bước (TOTP)',
-      healthTitle: 'Trạng thái hệ thống',
+      healthTitle: 'Trạng thái tài khoản & dịch vụ',
+      serviceStatus: 'Dịch vụ giám sát',
+      operational: 'Hoạt động bình thường',
+      unavailable: 'Tạm thời gián đoạn',
+      liveChannel: 'Kênh cảnh báo trực tiếp',
+      linkedFamily: 'Gia đình đã liên kết',
+      accountStatus: 'Trạng thái tài khoản',
+      memberSince: 'Tham gia từ',
+      lastSynced: 'Đồng bộ gần nhất',
+      devDiagnostics: 'Chẩn đoán kỹ thuật (chỉ chế độ phát triển)',
       enrollTotp: 'Thiết lập ứng dụng xác thực',
       activateTotp: 'Kích hoạt xác minh',
       revokeTotp: 'Gỡ ứng dụng xác thực',
