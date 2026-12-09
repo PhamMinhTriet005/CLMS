@@ -1,54 +1,61 @@
-/* Parent Workspace Shell & Feature Pages */
+/* Parent Workspace Shell & Feature Pages — Google Account / Microsoft 365 Style */
 
 .workspace-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   background: var(--color-canvas);
 }
 
 .workspace-sidebar {
   background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
-  padding: 20px 16px;
+  border-right: 1px solid var(--color-border-subtle);
+  padding: 16px 12px 16px 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   position: sticky;
   top: 0;
   height: 100vh;
 }
 
+.sidebar-brand-row {
+  padding: 2px 12px 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .sidebar-section-label {
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.6875rem;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-subtle);
-  padding: 0 12px 8px;
+  padding: 0 12px 8px 20px;
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .sidebar-link {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  gap: 12px;
+  padding: 10px 16px 10px 20px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-muted);
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .sidebar-link:hover {
-  background: var(--color-canvas);
+  background: #f1f3f4;
   color: var(--color-ink);
   text-decoration: none;
 }
@@ -61,38 +68,21 @@
 
 .sidebar-count {
   margin-left: auto;
-  min-width: 22px;
+  min-width: 20px;
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: var(--color-danger);
   color: #ffffff;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   display: grid;
   place-items: center;
 }
 
 .sidebar-footer {
   margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sidebar-safety-box {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-canvas);
-  border: 1px solid var(--color-border);
-  font-size: 0.78rem;
-  color: var(--color-muted);
-}
-
-.sidebar-safety-box strong {
-  display: block;
-  color: var(--color-ink);
-  margin-bottom: 4px;
+  padding-left: 16px;
 }
 
 .sidebar-account {
@@ -100,16 +90,16 @@
   align-items: center;
   gap: 10px;
   padding-top: 14px;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .avatar-circle {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.8125rem;
   color: #ffffff;
   flex-shrink: 0;
@@ -122,10 +112,10 @@
 }
 
 .workspace-topbar {
-  min-height: 64px;
+  height: 64px;
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  padding: 10px 28px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 0 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -154,9 +144,9 @@
 }
 
 .workspace-content {
-  width: min(1440px, 100%);
+  width: min(1360px, 100%);
   margin: 0 auto;
-  padding: 24px 28px 40px;
+  padding: 28px 28px 48px;
   flex: 1;
 }
 
@@ -165,34 +155,34 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 
 .page-header h1 {
-  font-size: 1.55rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .page-header p {
   color: var(--color-muted);
   font-size: 0.875rem;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
-/* Panels & Cards */
+/* Hairline Cards */
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .panel-header {
   padding: 16px 20px;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -201,18 +191,26 @@
 }
 
 .panel-header h2 {
+  font-family: var(--font-display);
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .panel-body {
-  padding: 18px 20px;
+  padding: 20px;
+}
+
+.form-actions-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 /* Child Selector Strip */
 .child-selector-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -221,12 +219,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   text-align: left;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .child-select-card:hover {
@@ -236,7 +234,6 @@
 .child-select-card[aria-pressed='true'] {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
-  box-shadow: 0 0 0 3px rgba(20, 136, 216, 0.12);
 }
 
 .child-select-meta {
@@ -246,7 +243,8 @@
 
 .child-select-meta strong {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -254,7 +252,7 @@
 
 .child-select-meta span {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--color-muted);
 }
 
@@ -269,7 +267,7 @@
 .leaflet-frame {
   position: relative;
   height: 450px;
-  background: #f1f5f9;
+  background: #f1f3f4;
 }
 
 .leaflet-frame .leaflet-container {
@@ -293,17 +291,17 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid var(--color-border-strong);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--color-border);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-ink);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .map-footer-bar {
   padding: 12px 20px;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -331,7 +329,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f3f4;
 }
 
 .kv-row:last-child {
@@ -347,7 +345,7 @@
 .kv-row dd {
   margin: 0;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   text-align: right;
 }
 
@@ -363,16 +361,17 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--color-input);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
 }
 
 .segmented-control button {
-  min-height: 36px;
-  border-radius: 8px;
+  min-height: 32px;
+  border-radius: 5px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-muted);
 }
 
@@ -385,7 +384,7 @@
 .coord-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .vertex-grid-row {
@@ -401,11 +400,11 @@
   align-items: center;
   gap: 4px;
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-primary-dark);
 }
 
-/* Alerts & Lists */
+/* Filters, Tabs & Lists */
 .filter-toolbar {
   display: flex;
   align-items: center;
@@ -418,25 +417,26 @@
 .tab-group {
   display: inline-flex;
   gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--color-input);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   flex-wrap: wrap;
 }
 
 .tab-group button {
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: 8px;
+  min-height: 32px;
+  padding: 5px 14px;
+  border-radius: 5px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-muted);
 }
 
 .tab-group button[aria-pressed='true'] {
-  background: var(--color-surface);
-  color: var(--color-ink);
-  box-shadow: var(--shadow-xs);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: 600;
 }
 
 .list-row {
@@ -444,8 +444,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--color-border);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .list-row:last-child {
@@ -461,8 +461,8 @@
 }
 
 .list-icon {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   display: grid;
   place-items: center;
@@ -489,14 +489,13 @@
 .data-table th,
 .data-table td {
   text-align: left;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--color-border);
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .data-table th {
   font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 600;
   color: var(--color-muted);
   background: var(--color-canvas);
 }
@@ -515,7 +514,7 @@
 .otp-input {
   text-align: center;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.35em;
 }
 
@@ -540,7 +539,7 @@
     display: flex;
     position: fixed;
     inset: 0 auto 0 0;
-    width: 268px;
+    width: 264px;
     z-index: 60;
     box-shadow: var(--shadow-lg);
   }

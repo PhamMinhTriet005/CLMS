@@ -1,60 +1,58 @@
+import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {
-  Activity,
-  ArrowRight,
-  BellRing,
-  CheckCircle2,
-  Lock,
-  MapPin,
-  Radar,
-  Shield,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react';
+import {ArrowRight, BellRing, MapPin, Radar} from 'lucide-react';
 import {useClms} from '../../app/ClmsProvider';
+import {
+  BrandLogoSvg,
+  FeatureAlertsSvg,
+  FeatureGeofenceSvg,
+  FeatureHistorySvg,
+  FeaturePrivacySvg,
+  HeroShowcaseSvg,
+  type HeroPreviewMode,
+} from '../../components/Illustrations';
 import {LanguageSwitch, useI18n} from '../../i18n/I18nContext';
 
 /**
- * Public introduction landing page (`/`) styled after modern Microsoft/Google
- * cloud product pages with direct Sign In and Sign Up entry points.
+ * Public product introduction landing page (`/`) designed in the editorial
+ * Google Workspace & Microsoft aesthetic with custom vector illustrations.
  */
 export function LandingPage() {
   const {parent} = useClms();
   const {t} = useI18n();
+  const [previewMode, setPreviewMode] = useState<HeroPreviewMode>('map');
 
   return (
     <div className="landing-page">
       <header className="landing-nav-wrap">
         <div className="landing-container landing-nav">
-          <Link className="brand-lockup" to="/">
-            <span className="brand-icon" aria-hidden="true">
-              <Shield size={20} />
-            </span>
-            <span>
-              {t.common.brandName}
-              <small className="brand-sub">{t.common.brandTagline}</small>
-            </span>
-          </Link>
+          <div className="landing-nav-left">
+            <Link className="brand-lockup" to="/">
+              <BrandLogoSvg size={28} />
+              <span>{t.common.brandName}</span>
+            </Link>
 
-          <nav className="landing-links" aria-label="Landing sections">
-            <a href="#features">{t.nav.features}</a>
-            <a href="#workflow">{t.nav.howItWorks}</a>
-            <a href="#safety">{t.nav.safety}</a>
-          </nav>
+            <nav className="landing-links" aria-label="Primary sections">
+              <a href="#overview">{t.nav.overview}</a>
+              <a href="#safe-zones">{t.nav.safeZones}</a>
+              <a href="#alerts">{t.nav.alerts}</a>
+              <a href="#history">{t.nav.history}</a>
+              <a href="#security">{t.nav.security}</a>
+            </nav>
+          </div>
 
           <div className="landing-actions">
             <LanguageSwitch />
             {parent ? (
-              <Link className="btn btn-primary" to="/monitoring">
+              <Link className="btn btn-primary btn-pill" to="/monitoring">
                 {t.common.openDashboard}
-                <ArrowRight size={16} />
               </Link>
             ) : (
               <>
-                <Link className="btn" to="/login">
+                <Link className="btn btn-pill" to="/login">
                   {t.common.signIn}
                 </Link>
-                <Link className="btn btn-primary" to="/register">
+                <Link className="btn btn-primary btn-pill" to="/register">
                   {t.common.getStarted}
                 </Link>
               </>
@@ -64,220 +62,175 @@ export function LandingPage() {
       </header>
 
       <main id="main">
-        <section className="landing-hero">
+        <section id="overview" className="landing-hero">
           <div className="landing-container hero-grid">
             <div>
-              <span className="hero-pill">
-                <Activity size={15} />
-                {t.landing.heroPill}
-              </span>
-              <h1 className="hero-title">
-                {t.landing.heroTitlePrefix}
-                <span>{t.landing.heroTitleHighlight}</span>
-              </h1>
+              <div className="hero-product-lockup">
+                <BrandLogoSvg size={22} />
+                <span>{t.common.brandTagline}</span>
+              </div>
+
+              <h1 className="hero-title">{t.landing.heroTitle}</h1>
               <p className="hero-subtitle">{t.landing.heroSubtitle}</p>
 
               <div className="hero-cta-row">
                 {parent ? (
-                  <Link className="btn btn-primary btn-lg" to="/monitoring">
+                  <Link className="btn btn-primary btn-pill btn-lg" to="/monitoring">
                     {t.common.openDashboard}
-                    <ArrowRight size={18} />
+                    <ArrowRight size={17} />
                   </Link>
                 ) : (
                   <>
-                    <Link className="btn btn-primary btn-lg" to="/register">
+                    <Link className="btn btn-primary btn-pill btn-lg" to="/register">
                       {t.landing.ctaPrimary}
-                      <ArrowRight size={18} />
                     </Link>
-                    <Link className="btn btn-lg" to="/login">
+                    <Link className="btn btn-pill btn-lg" to="/login">
                       {t.landing.ctaSecondary}
                     </Link>
                   </>
                 )}
               </div>
-
-              <div className="hero-trust-strip">
-                <span className="hero-trust-item">
-                  <CheckCircle2 size={15} color="#15803D" />
-                  {t.landing.trust1}
-                </span>
-                <span className="hero-trust-item">
-                  <CheckCircle2 size={15} color="#15803D" />
-                  {t.landing.trust2}
-                </span>
-                <span className="hero-trust-item">
-                  <CheckCircle2 size={15} color="#15803D" />
-                  {t.landing.trust3}
-                </span>
-              </div>
             </div>
 
-            <div className="hero-preview-card" aria-label="Live monitoring preview">
-              <div className="preview-card-header">
-                <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
-                  <span className="brand-icon" style={{width: 32, height: 32}}>
-                    <MapPin size={16} />
-                  </span>
-                  <div>
-                    <strong style={{display: 'block', fontSize: '0.9rem'}}>
-                      {t.landing.previewChild}
-                    </strong>
-                    <span className="tiny muted">{t.landing.previewZoneLabel}</span>
-                  </div>
-                </div>
-                <span className="badge badge-success">{t.landing.previewSafe}</span>
-              </div>
+            <div className="hero-visual-col">
+              <HeroShowcaseSvg mode={previewMode} />
 
-              <div className="preview-map-canvas">
-                <div className="preview-geofence-ring" />
-                <div className="preview-child-pin">
-                  <span className="preview-pulse-dot" />
-                  <span>{t.landing.previewSafe}</span>
-                </div>
-              </div>
-
-              <div className="preview-metrics-grid">
-                <div className="preview-metric-tile">
-                  <span>Cadence</span>
-                  <strong>{t.landing.previewCadence}</strong>
-                </div>
-                <div className="preview-metric-tile">
-                  <span>GPS</span>
-                  <strong>{t.landing.previewAccuracy}</strong>
-                </div>
-                <div className="preview-metric-tile">
-                  <span>Device</span>
-                  <strong>{t.landing.previewBattery}</strong>
-                </div>
+              <div
+                className="hero-mode-switcher"
+                role="group"
+                aria-label="Interactive product preview"
+              >
+                <button
+                  type="button"
+                  aria-pressed={previewMode === 'map'}
+                  onClick={() => setPreviewMode('map')}
+                >
+                  {t.landing.modeMap}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewMode === 'zones'}
+                  onClick={() => setPreviewMode('zones')}
+                >
+                  {t.landing.modeZones}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewMode === 'alerts'}
+                  onClick={() => setPreviewMode('alerts')}
+                >
+                  {t.landing.modeAlerts}
+                </button>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="features" className="landing-section landing-section-alt">
-          <div className="landing-container">
-            <div className="section-header">
-              <p className="section-eyebrow">{t.landing.featuresEyebrow}</p>
-              <h2>{t.landing.featuresTitle}</h2>
-              <p className="muted">{t.landing.featuresSubtitle}</p>
+        <div className="landing-container jump-pill-wrap">
+          <nav className="jump-pill-nav" aria-label="Jump to section">
+            <a href="#overview">{t.nav.overview}</a>
+            <a href="#safe-zones">{t.nav.safeZones}</a>
+            <a href="#alerts">{t.nav.alerts}</a>
+            <a href="#history">{t.nav.history}</a>
+            <a href="#security">{t.nav.security}</a>
+          </nav>
+        </div>
+
+        <section className="landing-container ms-quick-strip" aria-label="Quick highlights">
+          <div className="ms-quick-item">
+            <MapPin size={30} strokeWidth={1.6} color="#202124" />
+            <a href="#history">{t.landing.quickMapLink}</a>
+          </div>
+          <div className="ms-quick-item">
+            <Radar size={30} strokeWidth={1.6} color="#202124" />
+            <a href="#safe-zones">{t.landing.quickZonesLink}</a>
+          </div>
+          <div className="ms-quick-item">
+            <BellRing size={30} strokeWidth={1.6} color="#202124" />
+            <a href="#alerts">{t.landing.quickSosLink}</a>
+          </div>
+        </section>
+
+        <section id="safe-zones" className="editorial-band editorial-band-alt">
+          <div className="landing-container editorial-row">
+            <div className="editorial-copy">
+              <h2>{t.landing.sectionZonesTitle}</h2>
+              <p>{t.landing.sectionZonesDesc}</p>
+              <Link className="editorial-link" to={parent ? '/zones' : '/register'}>
+                {t.landing.sectionZonesLink}
+                <ArrowRight size={16} />
+              </Link>
             </div>
-
-            <div className="features-grid">
-              <article className="feature-card">
-                <div
-                  className="feature-icon"
-                  style={{background: '#EFF6FF', color: '#1488D8'}}
-                >
-                  <MapPin size={22} />
-                </div>
-                <h3>{t.landing.feature1Title}</h3>
-                <p>{t.landing.feature1Desc}</p>
-              </article>
-
-              <article className="feature-card">
-                <div
-                  className="feature-icon"
-                  style={{background: '#F0FDF4', color: '#15803D'}}
-                >
-                  <Radar size={22} />
-                </div>
-                <h3>{t.landing.feature2Title}</h3>
-                <p>{t.landing.feature2Desc}</p>
-              </article>
-
-              <article className="feature-card">
-                <div
-                  className="feature-icon"
-                  style={{background: '#FFF1F2', color: '#D81445'}}
-                >
-                  <BellRing size={22} />
-                </div>
-                <h3>{t.landing.feature3Title}</h3>
-                <p>{t.landing.feature3Desc}</p>
-              </article>
-
-              <article className="feature-card">
-                <div
-                  className="feature-icon"
-                  style={{background: '#FFFBEB', color: '#D97706'}}
-                >
-                  <Lock size={22} />
-                </div>
-                <h3>{t.landing.feature4Title}</h3>
-                <p>{t.landing.feature4Desc}</p>
-              </article>
+            <div>
+              <FeatureGeofenceSvg />
             </div>
           </div>
         </section>
 
-        <section id="workflow" className="landing-section">
-          <div className="landing-container">
-            <div className="section-header">
-              <p className="section-eyebrow">{t.landing.stepsEyebrow}</p>
-              <h2>{t.landing.stepsTitle}</h2>
+        <section id="alerts" className="editorial-band">
+          <div className="landing-container editorial-row editorial-row-reverse">
+            <div className="editorial-copy">
+              <h2>{t.landing.sectionAlertsTitle}</h2>
+              <p>{t.landing.sectionAlertsDesc}</p>
+              <Link className="editorial-link" to={parent ? '/alerts' : '/register'}>
+                {t.landing.sectionAlertsLink}
+                <ArrowRight size={16} />
+              </Link>
             </div>
-
-            <div className="steps-grid">
-              <article className="step-card">
-                <div className="step-number">1</div>
-                <h3>{t.landing.step1Title}</h3>
-                <p>{t.landing.step1Desc}</p>
-              </article>
-
-              <article className="step-card">
-                <div className="step-number">2</div>
-                <h3>{t.landing.step2Title}</h3>
-                <p>{t.landing.step2Desc}</p>
-              </article>
-
-              <article className="step-card">
-                <div className="step-number">3</div>
-                <h3>{t.landing.step3Title}</h3>
-                <p>{t.landing.step3Desc}</p>
-              </article>
+            <div>
+              <FeatureAlertsSvg />
             </div>
           </div>
         </section>
 
-        <section id="safety" className="landing-section landing-section-alt">
+        <section id="history" className="editorial-band editorial-band-alt">
+          <div className="landing-container editorial-row">
+            <div className="editorial-copy">
+              <h2>{t.landing.sectionHistoryTitle}</h2>
+              <p>{t.landing.sectionHistoryDesc}</p>
+              <Link className="editorial-link" to={parent ? '/history' : '/register'}>
+                {t.landing.sectionHistoryLink}
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+            <div>
+              <FeatureHistorySvg />
+            </div>
+          </div>
+        </section>
+
+        <section id="security" className="editorial-band">
+          <div className="landing-container editorial-row editorial-row-reverse">
+            <div className="editorial-copy">
+              <h2>{t.landing.sectionPrivacyTitle}</h2>
+              <p>{t.landing.sectionPrivacyDesc}</p>
+              <Link className="editorial-link" to={parent ? '/settings' : '/register'}>
+                {t.landing.sectionPrivacyLink}
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+            <div>
+              <FeaturePrivacySvg />
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-bottom-cta">
           <div className="landing-container">
-            <div className="section-header">
-              <p className="section-eyebrow">{t.landing.safetyEyebrow}</p>
-              <h2>{t.landing.safetyTitle}</h2>
-            </div>
-
-            <div className="safety-grid" style={{marginBottom: 40}}>
-              <div className="safety-pillar">
-                <ShieldCheck size={20} color="#1488D8" style={{marginBottom: 8}} />
-                <strong>{t.landing.pillar1Title}</strong>
-                <p>{t.landing.pillar1Desc}</p>
-              </div>
-              <div className="safety-pillar">
-                <Smartphone size={20} color="#D97706" style={{marginBottom: 8}} />
-                <strong>{t.landing.pillar2Title}</strong>
-                <p>{t.landing.pillar2Desc}</p>
-              </div>
-              <div className="safety-pillar">
-                <Lock size={20} color="#15803D" style={{marginBottom: 8}} />
-                <strong>{t.landing.pillar3Title}</strong>
-                <p>{t.landing.pillar3Desc}</p>
-              </div>
-            </div>
-
-            <div className="landing-cta-banner">
-              <div>
-                <h2 style={{fontSize: '1.5rem', fontWeight: 800}}>{t.landing.ctaBannerTitle}</h2>
-                <p>{t.landing.ctaBannerSubtitle}</p>
-              </div>
-              <div style={{display: 'flex', gap: 12, flexWrap: 'wrap'}}>
-                <Link
-                  className="btn btn-lg"
-                  style={{background: '#FFFFFF', color: '#1565C0', borderColor: '#FFFFFF'}}
-                  to={parent ? '/monitoring' : '/register'}
-                >
-                  {parent ? t.common.openDashboard : t.common.getStarted}
+            <h2>{t.landing.bottomCtaTitle}</h2>
+            <p>{t.landing.bottomCtaSubtitle}</p>
+            <div style={{display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap'}}>
+              <Link
+                className="btn btn-primary btn-pill btn-lg"
+                to={parent ? '/monitoring' : '/register'}
+              >
+                {parent ? t.common.openDashboard : t.common.getStarted}
+              </Link>
+              {!parent && (
+                <Link className="btn btn-pill btn-lg" to="/login">
+                  {t.common.signIn}
                 </Link>
-              </div>
+              )}
             </div>
           </div>
         </section>
@@ -285,8 +238,12 @@ export function LandingPage() {
 
       <footer className="landing-footer">
         <div className="landing-container landing-footer-inner">
-          <span>{t.landing.footerNote}</span>
-          <div style={{display: 'flex', gap: 16}}>
+          <div style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
+            <BrandLogoSvg size={20} />
+            <span>{t.landing.footerBrand}</span>
+          </div>
+          <div style={{display: 'flex', gap: 20}}>
+            <a href="#overview">{t.nav.overview}</a>
             <Link to="/login">{t.common.signIn}</Link>
             <Link to="/register">{t.common.signUp}</Link>
           </div>

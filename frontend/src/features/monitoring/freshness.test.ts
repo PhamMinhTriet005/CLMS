@@ -31,7 +31,7 @@ function makeLocation(timestamp: string, overrides: Partial<LocationPoint> = {})
   };
 }
 
-describe('SR1 GPS freshness and geofence presentation', () => {
+describe('GPS freshness and geofence presentation', () => {
   it('treats exactly 10,000 ms as fresh and 10,001 ms as signal lost', () => {
     const measuredAt = Date.parse('2026-12-09T10:00:00.000Z');
     const loc = makeLocation('2026-12-09T10:00:00.000Z');

@@ -8,27 +8,27 @@ import {
   Menu,
   Radar,
   Settings,
-  Shield,
   Users,
   Wifi,
   WifiOff,
   X,
 } from 'lucide-react';
 import {useClms} from './ClmsProvider';
+import {BrandLogoSvg} from '../components/Illustrations';
 import {LanguageSwitch, useI18n} from '../i18n/I18nContext';
 
-/** Mobile App `CardPalette.kt` child accent colors. */
+/** Child avatar accent palette. */
 export const CHILD_CARD_PALETTE = [
-  '#1488D8',
-  '#2196F3',
-  '#4CAF50',
-  '#FF9800',
-  '#9C27B0',
-  '#00897B',
-  '#5C6BC0',
+  '#1A73E8',
+  '#1967D2',
+  '#188038',
+  '#E37400',
+  '#9334E6',
+  '#007B83',
+  '#3F51B5',
 ] as const;
 
-/** Authenticated parent workspace shell with sidebar, live WS badge, and topbar. */
+/** Authenticated parent workspace shell styled after Google Account / Microsoft 365. */
 export function AppShell() {
   const {parent, childrenList, alerts, wsStatus, now, signOut} = useClms();
   const {t} = useI18n();
@@ -58,19 +58,10 @@ export function AppShell() {
   return (
     <div className="workspace-shell">
       <aside className={`workspace-sidebar ${drawerOpen ? 'open' : ''}`}>
-        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-          <Link
-            className="brand-lockup"
-            to="/"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <span className="brand-icon">
-              <Shield size={20} />
-            </span>
-            <span>
-              {t.common.brandName}
-              <small className="brand-sub">{t.nav.familyWorkspace}</small>
-            </span>
+        <div className="sidebar-brand-row">
+          <Link className="brand-lockup" to="/" onClick={() => setDrawerOpen(false)}>
+            <BrandLogoSvg size={28} />
+            <span>{t.common.brandName}</span>
           </Link>
           {drawerOpen && (
             <button
@@ -140,13 +131,8 @@ export function AppShell() {
         </div>
 
         <div className="sidebar-footer">
-          <div className="sidebar-safety-box">
-            <strong>SR1 · 10s Freshness Guard</strong>
-            Positions older than 10 seconds are dimmed and never shown as live.
-          </div>
-
           <div className="sidebar-account">
-            <span className="avatar-circle" style={{background: '#1488D8'}}>
+            <span className="avatar-circle" style={{background: '#1A73E8'}}>
               {initials}
             </span>
             <div style={{minWidth: 0, flex: 1}}>
@@ -215,7 +201,7 @@ export function AppShell() {
               aria-label={t.nav.alerts}
               style={{position: 'relative'}}
             >
-              <Bell size={16} />
+              <Bell size={15} />
               {openAlertsCount > 0 && (
                 <span className="badge badge-danger" style={{padding: '1px 6px'}}>
                   {openAlertsCount}

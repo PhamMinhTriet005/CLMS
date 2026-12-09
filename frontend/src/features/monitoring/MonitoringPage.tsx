@@ -199,7 +199,7 @@ export function MonitoringPage() {
         <section className="panel">
           <div className="panel-header">
             <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-              <MapPin size={18} color="#1488D8" />
+              <MapPin size={18} color="#1A73E8" />
               <h2>
                 {t.monitoring.livePosition} · {selectedChild.fullName}
               </h2>
@@ -240,7 +240,7 @@ export function MonitoringPage() {
         <aside className="telemetry-stack">
           <section className="panel">
             <div className="panel-header">
-              <h2>{t.monitoring.nVersionPanel}</h2>
+              <h2>{t.monitoring.zoneStatusPanel}</h2>
               <span className={badgeToneClass}>{presentation.geofenceStatus}</span>
             </div>
             <div className="panel-body">
@@ -248,24 +248,24 @@ export function MonitoringPage() {
                 <>
                   <div style={{display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8}}>
                     {presentation.geofenceStatus === 'INSIDE' ? (
-                      <CheckCircle2 size={18} color="#15803D" />
+                      <CheckCircle2 size={18} color="#188038" />
                     ) : (
-                      <AlertTriangle size={18} color="#D81445" />
+                      <AlertTriangle size={18} color="#D93025" />
                     )}
                     <strong>{activeZone.zoneName}</strong>
                   </div>
                   <p className="small muted" style={{marginBottom: 12}}>
                     {activeZone.zoneType === 'CIRCLE' && activeZone.circle
                       ? `Circle · ${activeZone.circle.radiusMeters} m · v${activeZone.configurationVersion}`
-                      : `4-Point Polygon · v${activeZone.configurationVersion}`}
+                      : `4-Point Boundary · v${activeZone.configurationVersion}`}
                   </p>
                   {activeVotes && (
                     <div className="alert-banner alert-banner-info" style={{padding: '10px 12px'}}>
                       <span className="small">
-                        <strong>2-of-3 Majority Vote:</strong>{' '}
-                        {activeVotes.filter(Boolean).length}/{activeVotes.length} algorithms report
-                        INSIDE
-                        {location?.voterDisagreement ? ' (discrepancy logged)' : ''}
+                        <strong>Boundary consensus:</strong>{' '}
+                        {activeVotes.filter(Boolean).length} of {activeVotes.length} checks report
+                        inside
+                        {location?.voterDisagreement ? ' (edge tolerance noted)' : ''}
                       </span>
                     </div>
                   )}

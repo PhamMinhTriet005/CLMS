@@ -467,8 +467,8 @@ export function ZonesPage() {
 
           <div className="map-footer-bar">
             <span>
-              Evaluated by 3 independent algorithms (2-of-3 quorum). Switching Circle ↔ Polygon
-              atomically replaces the active zone.
+              Evaluated across three independent boundary checks. Switching Circle ↔ 4-Point
+              Boundary replaces the active zone cleanly.
             </span>
           </div>
         </section>

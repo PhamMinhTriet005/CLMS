@@ -1,6 +1,6 @@
 import type {GeofenceStatus, LocationPoint, SafeZone} from '../../types/clms';
 
-/** SR1 threshold: valid GPS fixes older than 10,000 ms cannot be displayed as live. */
+/** Signal freshness threshold: GPS fixes older than 10,000 ms are shown as paused. */
 export const GPS_FRESHNESS_LIMIT_MS = 10_000;
 
 export type MonitoringTone = 'success' | 'danger' | 'warning' | 'neutral';
@@ -13,7 +13,7 @@ export interface MonitoringPresentation {
 }
 
 /**
- * Derive authoritative SR1 freshness and geofence presentation state from the
+ * Derive authoritative GPS freshness and geofence presentation state from the
  * latest backend location snapshot, active safe zone, and monotonic client clock.
  */
 export function evaluateMonitoringState(

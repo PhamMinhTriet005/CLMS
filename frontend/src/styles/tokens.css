@@ -1,54 +1,52 @@
-/* CLMS Design System Tokens — Harmonized with Mobile App colors.xml & CardPalette.kt
- * adapted with Microsoft Fluent & Google Workspace web polish. */
+/* CLMS Design Tokens — Google Workspace & Microsoft Fluent Light Surface Palette */
 
 :root {
-  /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
 
-  /* Mobile App Brand Palette */
-  --color-primary: #1488d8;
-  --color-primary-dark: #1565c0;
-  --color-primary-soft: #eff6ff;
-  --color-primary-tint: #dbeafe;
-  --color-cyan-tint: #cae6ef;
+  /* Google / Microsoft Brand Palette */
+  --color-primary: #1a73e8;
+  --color-primary-dark: #1557b0;
+  --color-primary-soft: #e8f0fe;
+  --color-primary-tint: #d2e3fc;
 
-  /* Semantic Safety & Alert Colors */
-  --color-danger: #d81445;
-  --color-danger-dark: #b91c3c;
-  --color-danger-soft: #fff1f2;
-  --color-danger-border: #fecdd3;
+  /* Semantic Status Colors */
+  --color-danger: #d93025;
+  --color-danger-dark: #b31412;
+  --color-danger-soft: #fce8e6;
+  --color-danger-border: #fad2cf;
 
-  --color-success: #15803d;
-  --color-success-soft: #f0fdf4;
-  --color-success-border: #bbf7d0;
+  --color-success: #188038;
+  --color-success-soft: #e6f4ea;
+  --color-success-border: #ceead6;
 
-  --color-warning: #d97706;
-  --color-warning-soft: #fffbeb;
-  --color-warning-border: #fde68a;
+  --color-warning: #e37400;
+  --color-warning-soft: #fef7e0;
+  --color-warning-border: #feefc3;
 
-  /* Light Surfaces & Neutrals */
+  /* Clean Surfaces & Hairlines */
   --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
-  --color-input: #f0f2f5;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-canvas: #f8f9fa;
+  --color-input: #ffffff;
+  --color-border: #dadce0;
+  --color-border-subtle: #e8eaed;
+  --color-border-strong: #bdc1c6;
 
-  --color-ink: #1a1f24;
-  --color-muted: #64748b;
-  --color-subtle: #94a3b8;
+  --color-ink: #202124;
+  --color-muted: #5f6368;
+  --color-subtle: #80868b;
 
-  /* Elevation & Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
+  /* Radii & Subtle Elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
   --radius-pill: 9999px;
 
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+  --shadow-xs: 0 1px 2px rgba(60, 64, 67, 0.06);
+  --shadow-float: 0 4px 20px rgba(60, 64, 67, 0.12);
+  --shadow-lg: 0 12px 32px rgba(60, 64, 67, 0.16);
 
-  --focus-ring: 0 0 0 3px rgba(20, 136, 216, 0.25);
+  --focus-ring: 0 0 0 2px rgba(26, 115, 232, 0.25);
 }

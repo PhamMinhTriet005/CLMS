@@ -75,7 +75,7 @@ const ClmsContext = createContext<ClmsContextValue | null>(null);
 
 /**
  * Provides authenticated CLMS parent state, REST API client, live WebSocket updates,
- * and a 1-second monotonic clock for SR1 staleness rendering.
+ * and a 1-second monotonic clock for 10-second signal-freshness rendering.
  */
 export function ClmsProvider({children}: {children: ReactNode}) {
   const [accessToken, setAccessToken] = useState<string | null>(readStoredToken);

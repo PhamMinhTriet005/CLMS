@@ -326,9 +326,11 @@ export function FamilyPage() {
                 </div>
               </div>
 
-              <button type="submit" className="btn btn-primary" disabled={busy}>
-                {t.family.addChild}
-              </button>
+              <div className="form-actions-end">
+                <button type="submit" className="btn btn-primary" disabled={busy}>
+                  {t.family.addChild}
+                </button>
+              </div>
             </form>
           </section>
 
@@ -441,14 +443,16 @@ export function FamilyPage() {
                   disabled={!isGuardian || !childId}
                 />
               </div>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={busy || !isGuardian || !childId}
-              >
-                <KeyRound size={15} />
-                {t.family.registerDevice}
-              </button>
+              <div className="form-actions-end">
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={busy || !isGuardian || !childId}
+                >
+                  <KeyRound size={15} />
+                  {t.family.registerDevice}
+                </button>
+              </div>
             </form>
           </section>
 
@@ -560,13 +564,15 @@ export function FamilyPage() {
                   </select>
                 </div>
               </div>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={busy || !isGuardian || !childId}
-              >
-                {t.family.inviteParent}
-              </button>
+              <div className="form-actions-end">
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={busy || !isGuardian || !childId}
+                >
+                  {t.family.inviteParent}
+                </button>
+              </div>
             </form>
           </section>
 
@@ -697,13 +703,15 @@ export function FamilyPage() {
                   disabled={!isGuardian || !childId}
                 />
               </div>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={busy || !isGuardian || !childId}
-              >
-                {t.family.addContact}
-              </button>
+              <div className="form-actions-end">
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={busy || !isGuardian || !childId}
+                >
+                  {t.family.addContact}
+                </button>
+              </div>
             </form>
           </section>
 

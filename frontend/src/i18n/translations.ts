@@ -27,69 +27,48 @@ export interface TranslationCatalog {
     noData: string;
   };
   nav: {
-    features: string;
-    howItWorks: string;
-    safety: string;
-    monitoring: string;
+    overview: string;
+    liveTracking: string;
     safeZones: string;
     alerts: string;
+    security: string;
+    monitoring: string;
     history: string;
     family: string;
     settings: string;
     familyWorkspace: string;
   };
   landing: {
-    heroPill: string;
-    heroTitlePrefix: string;
-    heroTitleHighlight: string;
+    heroTitle: string;
     heroSubtitle: string;
     ctaPrimary: string;
     ctaSecondary: string;
-    trust1: string;
-    trust2: string;
-    trust3: string;
-    previewChild: string;
-    previewSafe: string;
-    previewZoneLabel: string;
-    previewCadence: string;
-    previewAccuracy: string;
-    previewBattery: string;
-    featuresEyebrow: string;
-    featuresTitle: string;
-    featuresSubtitle: string;
-    feature1Title: string;
-    feature1Desc: string;
-    feature2Title: string;
-    feature2Desc: string;
-    feature3Title: string;
-    feature3Desc: string;
-    feature4Title: string;
-    feature4Desc: string;
-    stepsEyebrow: string;
-    stepsTitle: string;
-    step1Title: string;
-    step1Desc: string;
-    step2Title: string;
-    step2Desc: string;
-    step3Title: string;
-    step3Desc: string;
-    safetyEyebrow: string;
-    safetyTitle: string;
-    pillar1Title: string;
-    pillar1Desc: string;
-    pillar2Title: string;
-    pillar2Desc: string;
-    pillar3Title: string;
-    pillar3Desc: string;
-    ctaBannerTitle: string;
-    ctaBannerSubtitle: string;
-    footerNote: string;
+    modeMap: string;
+    modeZones: string;
+    modeAlerts: string;
+    quickMapTitle: string;
+    quickMapLink: string;
+    quickZonesTitle: string;
+    quickZonesLink: string;
+    quickSosTitle: string;
+    quickSosLink: string;
+    sectionZonesTitle: string;
+    sectionZonesDesc: string;
+    sectionZonesLink: string;
+    sectionAlertsTitle: string;
+    sectionAlertsDesc: string;
+    sectionAlertsLink: string;
+    sectionHistoryTitle: string;
+    sectionHistoryDesc: string;
+    sectionHistoryLink: string;
+    sectionPrivacyTitle: string;
+    sectionPrivacyDesc: string;
+    sectionPrivacyLink: string;
+    bottomCtaTitle: string;
+    bottomCtaSubtitle: string;
+    footerBrand: string;
   };
   auth: {
-    showcaseTitle: string;
-    showcaseSubtitle: string;
-    showcaseCardTitle: string;
-    showcaseCardBody: string;
     loginTitle: string;
     loginSubtitle: string;
     registerTitle: string;
@@ -107,6 +86,7 @@ export interface TranslationCatalog {
     noAccount: string;
     haveAccount: string;
     passwordMismatch: string;
+    footerNote: string;
   };
   monitoring: {
     title: string;
@@ -130,7 +110,7 @@ export interface TranslationCatalog {
     toggleGrid: string;
     toggleStreet: string;
     telemetryPanel: string;
-    nVersionPanel: string;
+    zoneStatusPanel: string;
     accuracy: string;
     speed: string;
     altitude: string;
@@ -217,9 +197,9 @@ export const translations: Record<Locale, TranslationCatalog> = {
       brandName: 'CLMS',
       brandTagline: 'Child Safety & Monitoring',
       signIn: 'Sign in',
-      signUp: 'Sign up',
+      signUp: 'Create account',
       getStarted: 'Get started',
-      openDashboard: 'Open dashboard',
+      openDashboard: 'Open portal',
       signOut: 'Sign out',
       save: 'Save changes',
       cancel: 'Cancel',
@@ -231,93 +211,62 @@ export const translations: Record<Locale, TranslationCatalog> = {
       copied: 'Copied',
       yes: 'Yes',
       no: 'No',
-      backToHome: 'Back to home',
+      backToHome: 'Home',
       noData: 'No data available',
     },
     nav: {
-      features: 'Features',
-      howItWorks: 'How it works',
-      safety: 'Safety & Security',
-      monitoring: 'Live Monitoring',
+      overview: 'Overview',
+      liveTracking: 'Live Tracking',
       safeZones: 'Safe Zones',
       alerts: 'Alerts',
+      security: 'Privacy & Security',
+      monitoring: 'Live Monitoring',
       history: 'Location History',
       family: 'Family & Devices',
       settings: 'Account & Security',
       familyWorkspace: 'Parent Portal',
     },
     landing: {
-      heroPill: 'Real-time Family Safety Platform',
-      heroTitlePrefix: 'Know your child is safe with ',
-      heroTitleHighlight: '1-second precision.',
+      heroTitle: 'Real-time safety visibility for every school day.',
       heroSubtitle:
-        'CLMS connects your child’s Android smartphone or smartwatch to an interactive parent dashboard with N-version geofence voting, 10-second signal-loss detection, and instant priority SOS alerts.',
-      ctaPrimary: 'Create parent account',
-      ctaSecondary: 'Sign in to portal',
-      trust1: 'MQTTS TLS & Argon2id Security',
-      trust2: '2-of-3 N-Version Geofencing',
-      trust3: '10s Signal-Loss Watchdog (SR1)',
-      previewChild: 'Minh An · School Campus',
-      previewSafe: 'Inside Safe Zone (3/3)',
-      previewZoneLabel: 'Primary Safe Zone · 150 m',
-      previewCadence: '1.0s Live',
-      previewAccuracy: '± 4.2 m',
-      previewBattery: '88% Online',
-      featuresEyebrow: 'Capabilities',
-      featuresTitle: 'Engineered for reliability when every second counts',
-      featuresSubtitle:
-        'Built from our safety-critical software engineering specification with dual-database durability and real-time WebSocket push notifications.',
-      feature1Title: '1-Second Live Tracking & Trail',
-      feature1Desc:
-        'Stream validated GPS coordinates, speed, altitude, activity state, and battery telemetry over encrypted MQTTS with automatic HTTP fallback.',
-      feature2Title: 'Circular & 4-Point Safe Zones',
-      feature2Desc:
-        'Draw 1-point radius circles or 4-vertex polygon boundaries evaluated by three independent geometric algorithms with immutable version rollback.',
-      feature3Title: 'Priority SOS & Instant Alerts',
-      feature3Desc:
-        'Emergency SOS signals bypass telemetry rate limits on a dedicated lane and push immediately over WebSocket to every authorized parent.',
-      feature4Title: 'TOTP MFA & Access Governance',
-      feature4Desc:
-        'Role-based Guardian and Viewer access, prioritized emergency contacts, immutable security audit logs, and optional TOTP step-up verification.',
-      stepsEyebrow: 'Workflow',
-      stepsTitle: 'Up and monitoring in three clear steps',
-      step1Title: '1. Create family profile',
-      step1Desc:
-        'Sign up as a parent, register your child’s profile, and configure prioritized emergency contacts and co-guardians.',
-      step2Title: '2. Pair the child device',
-      step2Desc:
-        'Generate a one-time cryptographic device token in the web portal and sign in on the CLMS Android Child App.',
-      step3Title: '3. Monitor & protect live',
-      step3Desc:
-        'Set circular or four-point safe zones on the interactive map and receive real-time exit, offline, and SOS alerts.',
-      safetyEyebrow: 'Dependability & Safety Engineering',
-      safetyTitle: 'Fail-safe architecture by design',
-      pillar1Title: 'SR1 — Never show stale GPS as live',
-      pillar1Desc:
-        'If valid telemetry pauses for more than 10 seconds, CLMS flags tracking as unavailable, dims the marker, and preserves the last valid timestamp.',
-      pillar2Title: 'SR2 — Never assume Inside on uncertainty',
-      pillar2Desc:
-        'Low-accuracy spikes, stationary GPS jumps, or malformed zone configurations trigger parent uncertainty alerts instead of silent false safety.',
-      pillar3Title: 'SEC-01 / 02 / 03 — Defense in depth',
-      pillar3Desc:
-        'Unique hashed device tokens, parent-child ownership checks on every request, immutable audit trails, and per-device telemetry throttling.',
-      ctaBannerTitle: 'Ready to monitor with confidence?',
-      ctaBannerSubtitle:
-        'Start protecting your family with real-time location visibility and verified safe zones.',
-      footerNote:
-        "CLMS — Children's Location Monitoring System · Group G06 · Built for Web & Android",
+        'Connect your child’s mobile device to an interactive parent map with customizable safe zones, signal-loss awareness, and instant emergency alerts.',
+      ctaPrimary: 'Get started',
+      ctaSecondary: 'Sign in',
+      modeMap: 'Live Map',
+      modeZones: 'Safe Zones',
+      modeAlerts: 'Priority Alerts',
+      quickMapTitle: 'Follow live movement with clarity',
+      quickMapLink: 'Explore live tracking',
+      quickZonesTitle: 'Shape boundaries around school & home',
+      quickZonesLink: 'See safe zones',
+      quickSosTitle: 'Receive SOS alerts without delay',
+      quickSosLink: 'Learn about alerts',
+      sectionZonesTitle: 'Flexible safe zones that fit real places',
+      sectionZonesDesc:
+        'Draw a circular radius around home or trace a four-point boundary around a school campus. Every position check is cross-verified across three independent boundary calculations, with full change history and one-click version restore.',
+      sectionZonesLink: 'Configure safe zones',
+      sectionAlertsTitle: 'Instant awareness when something needs attention',
+      sectionAlertsDesc:
+        'If your child exits a boundary, triggers an SOS alert, or loses device connectivity for more than 10 seconds, authorized parents are notified immediately over a live connection.',
+      sectionAlertsLink: 'Open alerts center',
+      sectionHistoryTitle: 'Review daily routes and timestamps',
+      sectionHistoryDesc:
+        'Replay recorded locations across the last hour, day, or week on an interactive map alongside GPS accuracy, speed, and battery context.',
+      sectionHistoryLink: 'View location history',
+      sectionPrivacyTitle: 'Built with family privacy and two-step verification',
+      sectionPrivacyDesc:
+        'Manage who can view or edit each child’s profile with Guardian and Viewer roles, prioritize emergency contacts, and protect your account with an authenticator app.',
+      sectionPrivacyLink: 'Manage family & security',
+      bottomCtaTitle: 'Ready to set up your family workspace?',
+      bottomCtaSubtitle:
+        'Create a parent account in under a minute and pair your child’s device.',
+      footerBrand: "CLMS — Children's Location Monitoring System",
     },
     auth: {
-      showcaseTitle: 'Safety visibility, without guesswork.',
-      showcaseSubtitle:
-        'Monitor live positions, configure circular or four-point safe zones, and respond immediately to SOS alerts from any browser.',
-      showcaseCardTitle: 'Synchronized with CLMS Android Child App',
-      showcaseCardBody:
-        'Telemetry is validated on-device and in the cloud with independent GPS and battery freshness checks.',
       loginTitle: 'Sign in to CLMS',
-      loginSubtitle: 'Enter your parent account credentials to open the monitoring portal.',
-      registerTitle: 'Create parent account',
-      registerSubtitle: 'Set up your guardian account to manage children, devices, and safe zones.',
+      loginSubtitle: 'Use your parent account to access the monitoring portal.',
+      registerTitle: 'Create your parent account',
+      registerSubtitle: 'Set up your family workspace to add children and pair devices.',
       username: 'Username',
       password: 'Password',
       confirmPassword: 'Confirm password',
@@ -331,63 +280,64 @@ export const translations: Record<Locale, TranslationCatalog> = {
       noAccount: 'New to CLMS?',
       haveAccount: 'Already have an account?',
       passwordMismatch: 'Passwords do not match.',
+      footerNote: "CLMS — Children's Location Monitoring System",
     },
     monitoring: {
       title: 'Live Monitoring',
-      subtitle: 'Real-time GPS tracking, N-version geofence verdict, and device telemetry.',
+      subtitle: 'Live map position, safe-zone verification, and device status.',
       manageZones: 'Configure safe zone',
-      noChildrenTitle: 'No children registered yet',
+      noChildrenTitle: 'No children added yet',
       noChildrenDesc:
-        'Add your first child profile and pair their Android device to begin live monitoring.',
+        'Create a child profile and pair their Android device to begin live monitoring.',
       addFirstChild: 'Go to Family & Devices',
       statusLiveInside: 'Safe · Inside zone',
       statusOutside: 'Alert · Outside zone',
-      statusSignalLost: 'Signal lost (>10s)',
+      statusSignalLost: 'Signal paused (>10s)',
       statusUncertain: 'Location unconfirmed',
-      statusNoData: 'Waiting for first fix',
-      wsConnected: 'Live WebSocket',
+      statusNoData: 'Waiting for first location',
+      wsConnected: 'Live connection',
       wsReconnecting: 'Reconnecting...',
       wsDisconnected: 'Offline',
-      staleWarningTitle: 'Live tracking signal unavailable',
+      staleWarningTitle: 'Live signal paused',
       staleWarningDesc:
-        'More than 10 seconds have passed without a valid GPS update. The marker shows the last confirmed position.',
+        'No new valid GPS update has arrived in over 10 seconds. Showing the last confirmed position.',
       livePosition: 'Live Map',
       recenter: 'Recenter',
       toggleGrid: 'Grid view',
       toggleStreet: 'Street map',
       telemetryPanel: 'Device Telemetry',
-      nVersionPanel: 'N-Version Geofence Engine',
+      zoneStatusPanel: 'Safe Zone Verification',
       accuracy: 'GPS accuracy',
       speed: 'Speed',
       altitude: 'Altitude',
-      activity: 'Motion activity',
-      battery: 'Battery level',
-      network: 'Network status',
-      lastGpsFix: 'Last valid GPS fix',
+      activity: 'Activity',
+      battery: 'Battery',
+      network: 'Network',
+      lastGpsFix: 'Last GPS update',
       recentAlerts: 'Recent Alerts',
       viewAllAlerts: 'View all alerts',
     },
     zones: {
-      title: 'Safe Zones & Audit',
-      subtitle: 'Configure 1-point circular or 4-point polygonal boundaries with version rollback.',
-      circleType: '1-Point Circle',
-      polygonType: '4-Point Polygon',
+      title: 'Safe Zones & History',
+      subtitle: 'Define circular or four-point boundaries with full revision history.',
+      circleType: 'Circle (Point & Radius)',
+      polygonType: '4-Point Boundary',
       zoneName: 'Zone name',
       radiusMeters: 'Radius (meters)',
       centerCoords: 'Center coordinates',
-      polygonVertices: 'Four boundary vertices (A → B → C → D)',
+      polygonVertices: 'Four boundary corners (A to D)',
       saveZone: 'Save & activate zone',
-      deactivateZone: 'Deactivate active zone',
-      auditHistory: 'Immutable Audit History',
-      restoreVersion: 'Restore this version',
-      mfaTitle: 'Step-up MFA verification',
-      mfaDesc: 'Enter the 6-digit code from your authenticator app to authorize this safe-zone change.',
+      deactivateZone: 'Turn off active zone',
+      auditHistory: 'Change History',
+      restoreVersion: 'Restore version',
+      mfaTitle: 'Two-step verification',
+      mfaDesc: 'Enter the 6-digit code from your authenticator app to confirm this change.',
       mfaCodeLabel: '6-digit verification code',
       mfaVerifyBtn: 'Verify and continue',
     },
     alerts: {
       title: 'Alerts Center',
-      subtitle: 'Monitor SOS emergencies, zone exits, offline warnings, and GPS uncertainty events.',
+      subtitle: 'Track SOS emergencies, boundary exits, offline notices, and GPS warnings.',
       all: 'All',
       open: 'Open',
       acknowledged: 'Acknowledged',
@@ -395,22 +345,22 @@ export const translations: Record<Locale, TranslationCatalog> = {
       acknowledge: 'Acknowledge',
       resolve: 'Mark resolved',
       viewOnMap: 'View on map',
-      empty: 'No alerts match the selected filters.',
+      empty: 'No alerts match the current filters.',
     },
     history: {
-      title: 'Location History & Replay',
-      subtitle: 'Inspect historical movement paths stored in MongoDB Atlas.',
+      title: 'Location History',
+      subtitle: 'Review and replay recorded routes on the map.',
       last1h: 'Last 1 hour',
       last24h: 'Last 24 hours',
       last7d: 'Last 7 days',
       play: 'Play route',
       pause: 'Pause',
-      pointsCount: 'points loaded',
-      noPoints: 'No location points recorded in the selected window.',
+      pointsCount: 'points',
+      noPoints: 'No location points recorded during this period.',
     },
     family: {
       title: 'Family, Devices & Contacts',
-      subtitle: 'Manage child profiles, Android device tokens, co-guardians, and emergency contacts.',
+      subtitle: 'Manage child profiles, device pairing tokens, co-guardians, and emergency contacts.',
       tabChildren: 'Children & Invitations',
       tabDevices: 'Devices & Pairing',
       tabAccess: 'Co-Guardians',
@@ -421,20 +371,20 @@ export const translations: Record<Locale, TranslationCatalog> = {
       addContact: 'Add contact',
       pendingInvitations: 'Pending invitations',
       acceptInvitation: 'Accept access',
-      oneTimeTokenTitle: 'One-Time Device Token Issued',
+      oneTimeTokenTitle: 'One-Time Device Token',
       oneTimeTokenWarn:
-        'Copy this token now. For security (SEC-01), it is hashed on the server and cannot be viewed again.',
+        'Copy this token now. For security, it is stored as a one-way hash and cannot be displayed again.',
     },
     settings: {
       title: 'Account & Security Settings',
-      subtitle: 'Manage your parent profile, password, TOTP multi-factor authentication, and backend health.',
+      subtitle: 'Update your parent profile, password, two-step verification, and system status.',
       profileTitle: 'Parent Profile',
       passwordTitle: 'Change Password',
-      mfaTitle: 'Authenticator App (TOTP MFA)',
-      healthTitle: 'Live System Health',
+      mfaTitle: 'Two-Step Verification (TOTP)',
+      healthTitle: 'System Status',
       enrollTotp: 'Set up authenticator app',
-      activateTotp: 'Activate MFA',
-      revokeTotp: 'Revoke MFA',
+      activateTotp: 'Activate verification',
+      revokeTotp: 'Remove authenticator',
     },
   },
   vi: {
@@ -442,9 +392,9 @@ export const translations: Record<Locale, TranslationCatalog> = {
       brandName: 'CLMS',
       brandTagline: 'Giám sát an toàn cho trẻ',
       signIn: 'Đăng nhập',
-      signUp: 'Đăng ký',
+      signUp: 'Tạo tài khoản',
       getStarted: 'Bắt đầu ngay',
-      openDashboard: 'Vào bảng điều khiển',
+      openDashboard: 'Mở cổng quản lý',
       signOut: 'Đăng xuất',
       save: 'Lưu thay đổi',
       cancel: 'Hủy',
@@ -456,92 +406,62 @@ export const translations: Record<Locale, TranslationCatalog> = {
       copied: 'Đã chép',
       yes: 'Có',
       no: 'Không',
-      backToHome: 'Về trang chủ',
+      backToHome: 'Trang chủ',
       noData: 'Chưa có dữ liệu',
     },
     nav: {
-      features: 'Tính năng',
-      howItWorks: 'Cách hoạt động',
-      safety: 'An toàn & Bảo mật',
-      monitoring: 'Theo dõi trực tiếp',
+      overview: 'Tổng quan',
+      liveTracking: 'Theo dõi trực tiếp',
       safeZones: 'Vùng an toàn',
       alerts: 'Cảnh báo',
+      security: 'Quyền riêng tư',
+      monitoring: 'Theo dõi trực tiếp',
       history: 'Lịch sử di chuyển',
       family: 'Gia đình & Thiết bị',
       settings: 'Tài khoản & Bảo mật',
       familyWorkspace: 'Cổng phụ huynh',
     },
     landing: {
-      heroPill: 'Nền tảng an toàn gia đình thời gian thực',
-      heroTitlePrefix: 'An tâm bảo vệ trẻ với độ chính xác ',
-      heroTitleHighlight: 'từng giây.',
+      heroTitle: 'Theo dõi an toàn cho trẻ theo thời gian thực.',
       heroSubtitle:
-        'CLMS kết nối thiết bị Android của trẻ với bảng điều khiển phụ huynh, tích hợp bộ đánh giá vùng an toàn N-Version, phát hiện mất tín hiệu sau 10 giây và cảnh báo SOS khẩn cấp.',
-      ctaPrimary: 'Tạo tài khoản phụ huynh',
-      ctaSecondary: 'Đăng nhập cổng thông tin',
-      trust1: 'Bảo mật MQTTS TLS & Argon2id',
-      trust2: 'Đa phiên bản N-Version 2/3',
-      trust3: 'Cảnh báo mất tín hiệu 10s (SR1)',
-      previewChild: 'Minh An · Khuôn viên trường',
-      previewSafe: 'Trong vùng an toàn (3/3)',
-      previewZoneLabel: 'Vùng an toàn chính · 150 m',
-      previewCadence: '1.0s Trực tiếp',
-      previewAccuracy: '± 4.2 m',
-      previewBattery: '88% Trực tuyến',
-      featuresEyebrow: 'Khả năng hệ thống',
-      featuresTitle: 'Thiết kế tin cậy cho từng khoảnh khắc quan trọng',
-      featuresSubtitle:
-        'Xây dựng chuẩn xác theo đặc tả kỹ thuật phần mềm an toàn với lưu trữ kép MySQL + MongoDB Atlas và thông báo WebSocket tức thì.',
-      feature1Title: 'Theo dõi trực tiếp mỗi 1 giây',
-      feature1Desc:
-        'Truyền tọa độ GPS, tốc độ, độ cao, trạng thái vận động và mức pin qua MQTTS mã hóa cùng dự phòng HTTP tự động.',
-      feature2Title: 'Vùng tròn & Đa giác 4 điểm',
-      feature2Desc:
-        'Thiết lập vùng tròn bán kính hoặc tứ giác 4 đỉnh với 3 thuật toán hình học độc lập và khả năng khôi phục phiên bản cũ.',
-      feature3Title: 'Cảnh báo SOS ưu tiên tức thì',
-      feature3Desc:
-        'Tín hiệu SOS bỏ qua giới hạn lưu lượng thông thường và đẩy ngay qua WebSocket đến mọi phụ huynh được ủy quyền.',
-      feature4Title: 'Xác thực 2 lớp TOTP & Phân quyền',
-      feature4Desc:
-        'Phân quyền Guardian/Viewer chặt chẽ, danh bạ khẩn cấp theo thứ tự ưu tiên, nhật ký bất biến và hỗ trợ TOTP MFA.',
-      stepsEyebrow: 'Quy trình',
-      stepsTitle: 'Sẵn sàng giám sát chỉ với ba bước',
-      step1Title: '1. Tạo hồ sơ gia đình',
-      step1Desc:
-        'Đăng ký tài khoản phụ huynh, thêm hồ sơ trẻ và cấu hình danh bạ liên hệ khẩn cấp.',
-      step2Title: '2. Liên kết thiết bị trẻ',
-      step2Desc:
-        'Tạo mã thiết bị dùng một lần trên web và đăng nhập vào ứng dụng CLMS trên điện thoại của trẻ.',
-      step3Title: '3. Giám sát & bảo vệ trực tiếp',
-      step3Desc:
-        'Thiết lập vùng an toàn trên bản đồ và nhận cảnh báo rời vùng, mất kết nối hoặc SOS ngay lập tức.',
-      safetyEyebrow: 'Kỹ thuật an toàn & độ tin cậy',
-      safetyTitle: 'Kiến trúc an toàn ngay từ gốc',
-      pillar1Title: 'SR1 — Không hiển thị GPS cũ như đang trực tiếp',
-      pillar1Desc:
-        'Nếu quá 10 giây không có vị trí hợp lệ mới, hệ thống đánh dấu mất tín hiệu và giữ rõ thời điểm cập nhật cuối.',
-      pillar2Title: 'SR2 — Không mặc định an toàn khi dữ liệu bất thường',
-      pillar2Desc:
-        'Sai số GPS lớn, bước nhảy bất thường hoặc cấu hình vùng lỗi sẽ phát cảnh báo chưa xác nhận thay vì báo an toàn giả.',
-      pillar3Title: 'SEC-01 / 02 / 03 — Phòng thủ nhiều lớp',
-      pillar3Desc:
-        'Băm mã thiết bị, kiểm tra quyền sở hữu trên mọi API, nhật ký kiểm toán bất biến và giới hạn tần suất theo thiết bị.',
-      ctaBannerTitle: 'Sẵn sàng bảo vệ gia đình bạn?',
-      ctaBannerSubtitle:
-        'Bắt đầu theo dõi vị trí trực tiếp và thiết lập vùng an toàn ngay hôm nay.',
-      footerNote: 'CLMS — Hệ thống Giám sát Vị trí Trẻ em · Nhóm G06 · Web & Android',
+        'Kết nối thiết bị di động của trẻ với bản đồ trực quan dành cho phụ huynh, hỗ trợ vùng an toàn linh hoạt, cảnh báo mất tín hiệu và nút SOS khẩn cấp.',
+      ctaPrimary: 'Bắt đầu ngay',
+      ctaSecondary: 'Đăng nhập',
+      modeMap: 'Bản đồ trực tiếp',
+      modeZones: 'Vùng an toàn',
+      modeAlerts: 'Cảnh báo khẩn',
+      quickMapTitle: 'Theo dõi vị trí rõ ràng từng khoảnh khắc',
+      quickMapLink: 'Xem theo dõi trực tiếp',
+      quickZonesTitle: 'Thiết lập vùng quanh nhà và trường học',
+      quickZonesLink: 'Tìm hiểu vùng an toàn',
+      quickSosTitle: 'Nhận tín hiệu SOS không độ trễ',
+      quickSosLink: 'Tìm hiểu cảnh báo',
+      sectionZonesTitle: 'Vùng an toàn linh hoạt theo thực tế',
+      sectionZonesDesc:
+        'Khoanh vùng bán kính quanh nhà hoặc đánh dấu tứ giác 4 điểm quanh khuôn viên trường học. Mọi vị trí đều được kiểm tra chéo và lưu lịch sử thay đổi để khôi phục nhanh.',
+      sectionZonesLink: 'Thiết lập vùng an toàn',
+      sectionAlertsTitle: 'Thông báo tức thì khi có sự cố',
+      sectionAlertsDesc:
+        'Khi trẻ rời vùng an toàn, nhấn SOS hoặc thiết bị gián đoạn tín hiệu quá 10 giây, phụ huynh được thông báo ngay qua kết nối trực tiếp.',
+      sectionAlertsLink: 'Mở trung tâm cảnh báo',
+      sectionHistoryTitle: 'Xem lại hành trình và mốc thời gian',
+      sectionHistoryDesc:
+        'Phát lại lộ trình di chuyển trong 1 giờ, 24 giờ hoặc 7 ngày qua trên bản đồ cùng thông số độ chính xác GPS, tốc độ và mức pin.',
+      sectionHistoryLink: 'Xem lịch sử vị trí',
+      sectionPrivacyTitle: 'Bảo mật gia đình và xác minh hai bước',
+      sectionPrivacyDesc:
+        'Phân quyền Người giám hộ và Người xem cho từng hồ sơ trẻ, sắp xếp danh bạ khẩn cấp và bảo vệ tài khoản bằng ứng dụng xác thực.',
+      sectionPrivacyLink: 'Quản lý gia đình & bảo mật',
+      bottomCtaTitle: 'Sẵn sàng thiết lập không gian gia đình?',
+      bottomCtaSubtitle:
+        'Tạo tài khoản phụ huynh chỉ trong một phút và ghép nối thiết bị của trẻ.',
+      footerBrand: 'CLMS — Hệ thống Giám sát Vị trí Trẻ em',
     },
     auth: {
-      showcaseTitle: 'Theo dõi rõ ràng, không phỏng đoán.',
-      showcaseSubtitle:
-        'Xem vị trí trực tiếp, thiết lập vùng an toàn và phản hồi cảnh báo SOS kịp thời ngay trên trình duyệt.',
-      showcaseCardTitle: 'Đồng bộ với ứng dụng Android CLMS',
-      showcaseCardBody:
-        'Dữ liệu vị trí được xác thực hai đầu cùng trạng thái GPS và pin độc lập.',
-      loginTitle: 'Đăng nhập CLMS',
-      loginSubtitle: 'Nhập tài khoản phụ huynh để vào không gian giám sát.',
+      loginTitle: 'Đăng nhập vào CLMS',
+      loginSubtitle: 'Sử dụng tài khoản phụ huynh để mở cổng giám sát.',
       registerTitle: 'Tạo tài khoản phụ huynh',
-      registerSubtitle: 'Đăng ký tài khoản người giám hộ để quản lý trẻ, thiết bị và vùng an toàn.',
+      registerSubtitle: 'Thiết lập tài khoản để thêm hồ sơ trẻ và liên kết thiết bị.',
       username: 'Tên đăng nhập',
       password: 'Mật khẩu',
       confirmPassword: 'Xác nhận mật khẩu',
@@ -555,35 +475,36 @@ export const translations: Record<Locale, TranslationCatalog> = {
       noAccount: 'Chưa có tài khoản?',
       haveAccount: 'Đã có tài khoản?',
       passwordMismatch: 'Mật khẩu xác nhận không khớp.',
+      footerNote: 'CLMS — Hệ thống Giám sát Vị trí Trẻ em',
     },
     monitoring: {
       title: 'Theo dõi trực tiếp',
-      subtitle: 'Vị trí GPS thời gian thực, kết quả N-Version và thông số thiết bị.',
+      subtitle: 'Vị trí trên bản đồ, trạng thái vùng an toàn và thông số thiết bị.',
       manageZones: 'Thiết lập vùng an toàn',
       noChildrenTitle: 'Chưa có hồ sơ trẻ nào',
       noChildrenDesc: 'Thêm hồ sơ trẻ và ghép nối thiết bị Android để bắt đầu theo dõi.',
       addFirstChild: 'Đến Gia đình & Thiết bị',
       statusLiveInside: 'An toàn · Trong vùng',
       statusOutside: 'Cảnh báo · Ngoài vùng',
-      statusSignalLost: 'Mất tín hiệu (>10s)',
+      statusSignalLost: 'Gián đoạn tín hiệu (>10s)',
       statusUncertain: 'Vị trí chưa xác nhận',
-      statusNoData: 'Chờ dữ liệu đầu tiên',
-      wsConnected: 'WebSocket trực tuyến',
+      statusNoData: 'Đang chờ dữ liệu đầu tiên',
+      wsConnected: 'Kết nối trực tiếp',
       wsReconnecting: 'Đang kết nối lại...',
       wsDisconnected: 'Ngoại tuyến',
-      staleWarningTitle: 'Mất tín hiệu theo dõi trực tiếp',
+      staleWarningTitle: 'Tín hiệu trực tiếp đang tạm gián đoạn',
       staleWarningDesc:
-        'Đã quá 10 giây chưa nhận được cập nhật GPS hợp lệ. Điểm ghim thể hiện vị trí xác nhận cuối cùng.',
+        'Đã quá 10 giây chưa nhận được cập nhật GPS hợp lệ mới. Đang hiển thị vị trí xác nhận gần nhất.',
       livePosition: 'Bản đồ trực tiếp',
       recenter: 'Căn giữa',
       toggleGrid: 'Lưới tọa độ',
       toggleStreet: 'Bản đồ đường phố',
       telemetryPanel: 'Thông số thiết bị',
-      nVersionPanel: 'Bộ đánh giá N-Version',
+      zoneStatusPanel: 'Kiểm tra vùng an toàn',
       accuracy: 'Độ chính xác GPS',
       speed: 'Tốc độ',
       altitude: 'Độ cao',
-      activity: 'Hoạt động',
+      activity: 'Trạng thái di chuyển',
       battery: 'Mức pin',
       network: 'Kết nối mạng',
       lastGpsFix: 'Cập nhật GPS cuối',
@@ -591,26 +512,26 @@ export const translations: Record<Locale, TranslationCatalog> = {
       viewAllAlerts: 'Xem tất cả',
     },
     zones: {
-      title: 'Vùng an toàn & Kiểm toán',
-      subtitle: 'Thiết lập vùng tròn 1 điểm hoặc đa giác 4 đỉnh và khôi phục lịch sử.',
-      circleType: 'Hình tròn 1 tâm',
-      polygonType: 'Đa giác 4 điểm',
+      title: 'Vùng an toàn & Lịch sử',
+      subtitle: 'Thiết lập vùng tròn hoặc tứ giác 4 điểm kèm lịch sử khôi phục.',
+      circleType: 'Hình tròn (Tâm & bán kính)',
+      polygonType: 'Ranh giới 4 điểm',
       zoneName: 'Tên vùng an toàn',
       radiusMeters: 'Bán kính (mét)',
       centerCoords: 'Tọa độ tâm',
-      polygonVertices: 'Bốn đỉnh theo thứ tự (A → B → C → D)',
+      polygonVertices: 'Bốn góc ranh giới (A đến D)',
       saveZone: 'Lưu & kích hoạt vùng',
-      deactivateZone: 'Tắt vùng đang hoạt động',
-      auditHistory: 'Nhật ký thay đổi bất biến',
-      restoreVersion: 'Khôi phục phiên bản này',
-      mfaTitle: 'Xác minh MFA bổ sung',
-      mfaDesc: 'Nhập mã 6 chữ số từ ứng dụng xác thực để phê duyệt thay đổi vùng.',
+      deactivateZone: 'Tắt vùng đang bật',
+      auditHistory: 'Lịch sử thay đổi',
+      restoreVersion: 'Khôi phục phiên bản',
+      mfaTitle: 'Xác minh hai bước',
+      mfaDesc: 'Nhập mã 6 chữ số từ ứng dụng xác thực để xác nhận thay đổi.',
       mfaCodeLabel: 'Mã xác minh 6 chữ số',
       mfaVerifyBtn: 'Xác minh và tiếp tục',
     },
     alerts: {
       title: 'Trung tâm cảnh báo',
-      subtitle: 'Theo dõi tín hiệu SOS, rời vùng an toàn, mất tín hiệu và cảnh báo sai số GPS.',
+      subtitle: 'Theo dõi tín hiệu SOS, rời vùng an toàn, mất kết nối và cảnh báo GPS.',
       all: 'Tất cả',
       open: 'Chưa xử lý',
       acknowledged: 'Đã đọc',
@@ -622,18 +543,18 @@ export const translations: Record<Locale, TranslationCatalog> = {
     },
     history: {
       title: 'Lịch sử di chuyển',
-      subtitle: 'Xem lại hành trình được lưu trữ trên MongoDB Atlas.',
+      subtitle: 'Xem và phát lại lộ trình đã lưu trên bản đồ.',
       last1h: '1 giờ qua',
       last24h: '24 giờ qua',
       last7d: '7 ngày qua',
       play: 'Phát hành trình',
       pause: 'Tạm dừng',
       pointsCount: 'điểm dữ liệu',
-      noPoints: 'Không có dữ liệu vị trí trong khoảng thời gian đã chọn.',
+      noPoints: 'Không có dữ liệu vị trí trong khoảng thời gian này.',
     },
     family: {
       title: 'Gia đình, Thiết bị & Liên hệ',
-      subtitle: 'Quản lý trẻ, mã thiết bị Android, người đồng giám hộ và danh bạ khẩn cấp.',
+      subtitle: 'Quản lý trẻ, mã ghép nối thiết bị, người đồng giám hộ và danh bạ khẩn cấp.',
       tabChildren: 'Trẻ & Lời mời',
       tabDevices: 'Thiết bị & Ghép nối',
       tabAccess: 'Đồng giám hộ',
@@ -646,18 +567,18 @@ export const translations: Record<Locale, TranslationCatalog> = {
       acceptInvitation: 'Chấp nhận quyền',
       oneTimeTokenTitle: 'Mã thiết bị dùng một lần',
       oneTimeTokenWarn:
-        'Hãy sao chép mã ngay bây giờ. Vì lý do bảo mật (SEC-01), máy chủ chỉ lưu mã băm và không hiển thị lại.',
+        'Hãy sao chép mã ngay bây giờ. Vì lý do bảo mật, hệ thống chỉ lưu mã băm một chiều và không hiển thị lại.',
     },
     settings: {
       title: 'Tài khoản & Bảo mật',
-      subtitle: 'Cập nhật hồ sơ, đổi mật khẩu, bật xác thực TOTP MFA và kiểm tra hệ thống.',
+      subtitle: 'Cập nhật hồ sơ phụ huynh, đổi mật khẩu, xác minh hai bước và trạng thái hệ thống.',
       profileTitle: 'Hồ sơ phụ huynh',
       passwordTitle: 'Đổi mật khẩu',
-      mfaTitle: 'Ứng dụng xác thực (TOTP MFA)',
+      mfaTitle: 'Xác minh hai bước (TOTP)',
       healthTitle: 'Trạng thái hệ thống',
       enrollTotp: 'Thiết lập ứng dụng xác thực',
-      activateTotp: 'Kích hoạt MFA',
-      revokeTotp: 'Thu hồi MFA',
+      activateTotp: 'Kích hoạt xác minh',
+      revokeTotp: 'Gỡ ứng dụng xác thực',
     },
   },
 };

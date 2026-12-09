@@ -5,7 +5,7 @@ import {describe, expect, it} from 'vitest';
 import {AppRoot} from '../../app/App';
 
 describe('LandingPage and Auth navigation', () => {
-  it('renders public landing page in English by default and toggles to Vietnamese', async () => {
+  it('renders editorial landing page in English, switches preview modes, and toggles to Vietnamese', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -13,15 +13,21 @@ describe('LandingPage and Auth navigation', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/1-second precision\./i)).toBeTruthy();
+    expect(screen.getByText(/Real-time safety visibility for every school day\./i)).toBeTruthy();
     expect(screen.getAllByRole('link', {name: /Sign in/i}).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', {name: /Get started/i}).length).toBeGreaterThan(0);
 
+    await user.click(screen.getByRole('button', {name: 'Safe Zones'}));
+    expect(screen.getByText('4-Point Polygon')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', {name: 'Priority Alerts'}));
+    expect(screen.getByText('Outside Boundary')).toBeTruthy();
+
     await user.click(screen.getByRole('button', {name: 'VI'}));
-    expect(screen.getByText(/từng giây\./i)).toBeTruthy();
+    expect(screen.getByText(/Theo dõi an toàn cho trẻ theo thời gian thực\./i)).toBeTruthy();
 
     await user.click(screen.getByRole('button', {name: 'EN'}));
-    expect(screen.getByText(/1-second precision\./i)).toBeTruthy();
+    expect(screen.getByText(/Real-time safety visibility for every school day\./i)).toBeTruthy();
   });
 
   it('validates matching password confirmation on Sign Up page', async () => {

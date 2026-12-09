@@ -181,7 +181,7 @@ export function SettingsPage() {
         <section className="panel">
           <div className="panel-header">
             <h2>{t.settings.profileTitle}</h2>
-            <User size={18} color="#1488D8" />
+            <User size={18} color="#1A73E8" />
           </div>
           <form
             className="panel-body"
@@ -217,16 +217,18 @@ export function SettingsPage() {
                 onChange={(event) => setPhoneNumber(event.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {t.common.save}
-            </button>
+            <div className="form-actions-end">
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {t.common.save}
+              </button>
+            </div>
           </form>
         </section>
 
         <section className="panel">
           <div className="panel-header">
             <h2>{t.settings.passwordTitle}</h2>
-            <KeyRound size={18} color="#1488D8" />
+            <KeyRound size={18} color="#1A73E8" />
           </div>
           <form
             className="panel-body"
@@ -256,9 +258,11 @@ export function SettingsPage() {
                 required
               />
             </div>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {t.settings.passwordTitle}
-            </button>
+            <div className="form-actions-end">
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {t.settings.passwordTitle}
+              </button>
+            </div>
           </form>
         </section>
 
@@ -267,31 +271,33 @@ export function SettingsPage() {
             <h2>{t.settings.mfaTitle}</h2>
             <span className={`badge ${activeFactor ? 'badge-success' : 'badge-neutral'}`}>
               <ShieldCheck size={13} />
-              {activeFactor ? 'Enabled' : 'Not enrolled'}
+              {activeFactor ? 'Enabled' : 'Not set up'}
             </span>
           </div>
 
           <div className="panel-body" style={{display: 'flex', flexDirection: 'column', gap: 14}}>
             <div className="alert-banner alert-banner-info">
               <span className="small">
-                Server zone MFA enforcement:{' '}
+                Safe-zone verification policy:{' '}
                 <strong>
                   {mfaStatus?.enforceForZones
-                    ? 'STRICT (Required for zone changes)'
-                    : 'DEMO MODE (Optional; set CLMS_ENFORCE_MFA_FOR_ZONES=true in production)'}
+                    ? 'Required for safe-zone changes'
+                    : 'Optional (development mode)'}
                 </strong>
               </span>
             </div>
 
             {!activeFactor && !enrollData && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy}
-                onClick={handleStartEnroll}
-              >
-                {t.settings.enrollTotp}
-              </button>
+              <div className="form-actions-end">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={handleStartEnroll}
+                >
+                  {t.settings.enrollTotp}
+                </button>
+              </div>
             )}
 
             {enrollData && (
