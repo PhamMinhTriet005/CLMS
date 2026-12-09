@@ -50,6 +50,8 @@ export function FamilyPage() {
 
   // Device filter, link selections, and inline rename state
   const [deviceFilter, setDeviceFilter] = useState<DeviceFilter>('all');
+  const [showRevoked, setShowRevoked] = useState(false);
+  const [revokedDevices, setRevokedDevices] = useState<TrackingDevice[]>([]);
   const [draftLinkByDevice, setDraftLinkByDevice] = useState<Record<string, string>>({});
   const [editingDeviceId, setEditingDeviceId] = useState<string | null>(null);
   const [editingDeviceName, setEditingDeviceName] = useState('');
@@ -73,8 +75,9 @@ export function FamilyPage() {
   const isGuardian = selectedChild?.accessRole !== 'VIEWER';
   const guardianChildren = childrenList.filter((c) => c.accessRole !== 'VIEWER');
 
-  const unassignedCount = allDevices.filter((d) => !d.childId).length;
-  const filteredDevices = allDevices.filter((device) => {
+  const visibleDevices = showRevoked ? revokedDevices : allDevices;
+  const unassignedCount = visibleDevices.filter((d) => !d.childId).length;
+  const filteredDevices = visibleDevices.filter((device) => {
     if (deviceFilter === 'unassigned') {
       return !device.childId;
     }
@@ -83,6 +86,23 @@ export function FamilyPage() {
     }
     return true;
   });
+
+  useEffect(() => {
+    if (!showRevoked) {
+      return;
+    }
+    let active = true;
+    const syncRevoked = async () => {
+      const list = await api.listAllDevices(true).catch(() => allDevices);
+      if (active) {
+        setRevokedDevices(list);
+      }
+    };
+    void syncRevoked();
+    return () => {
+      active = false;
+    };
+  }, [api, showRevoked, allDevices]);
 
   const canManageDevice = (device: TrackingDevice): boolean => {
     if (!device.childId) {
@@ -556,6 +576,24 @@ export function FamilyPage() {
                     </button>
                   ))}
                 </div>
+
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: '0.8125rem',
+                    color: 'var(--color-muted)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showRevoked}
+                    onChange={(event) => setShowRevoked(event.target.checked)}
+                  />
+                  Show revoked
+                </label>
 
                 <button
                   type="button"

@@ -30,7 +30,7 @@ from app.modules.realtime.geofence import (
 from app.modules.realtime.schemas import IngestionResponse, SosRequest, TelemetryRequest
 from app.modules.realtime.store import LocationStore
 from app.modules.realtime.ws import ParentConnectionManager
-from app.shared.time import utc_now_for_db
+from app.shared.time import format_utc_iso, utc_now_for_db
 
 
 def authenticate_device(
@@ -81,6 +81,7 @@ def create_alert(
         child_device_id=device_id,
         zone_id=zone_id,
         alert_type=alert_type,
+        occurred_at=utc_now_for_db(),
         details=details,
     )
     db.add(alert)
@@ -99,7 +100,7 @@ def build_alert_event(alert: AlertEvent) -> dict[str, Any]:
             "zoneId": alert.zone_id,
             "alertType": alert.alert_type,
             "alertStatus": alert.alert_status,
-            "occurredAt": alert.occurred_at.isoformat() if alert.occurred_at else None,
+            "occurredAt": format_utc_iso(alert.occurred_at),
             "details": alert.details,
         },
     }

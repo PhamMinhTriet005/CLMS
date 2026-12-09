@@ -21,6 +21,7 @@ vi.mock('../../app/ClmsProvider', () => ({
         updatedAt: '2026-12-09T10:00:00Z',
       },
     ],
+    allDevices: [],
     alerts: [
       {
         alertId: 'alert-sos',

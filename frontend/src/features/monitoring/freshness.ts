@@ -12,6 +12,20 @@ export interface MonitoringPresentation {
   statusKey: 'inside' | 'outside' | 'signal_lost' | 'uncertain' | 'no_data';
 }
 
+/** Parse an ISO timestamp as UTC even if a backend omits a trailing `Z` offset. */
+export function parseUtcTimestamp(iso: string | null | undefined): Date | null {
+  if (!iso) {
+    return null;
+  }
+  const trimmed = iso.trim();
+  const hasOffset = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(trimmed);
+  const normalized = !hasOffset && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(trimmed)
+    ? `${trimmed.replace(' ', 'T')}Z`
+    : trimmed;
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /**
  * Derive authoritative GPS freshness and geofence presentation state from the
  * latest backend location snapshot, active safe zone, and monotonic client clock.
@@ -30,7 +44,8 @@ export function evaluateMonitoringState(
     };
   }
 
-  const measuredMs = Date.parse(location.timestamp);
+  const measuredDate = parseUtcTimestamp(location.timestamp);
+  const measuredMs = measuredDate ? measuredDate.getTime() : NaN;
   const ageMs = Number.isFinite(measuredMs) ? nowMs - measuredMs : Infinity;
   const isFresh = ageMs <= GPS_FRESHNESS_LIMIT_MS && !location.isStale;
 
@@ -79,11 +94,8 @@ export function evaluateMonitoringState(
 
 /** Format an ISO timestamp into readable local `HH:MM:SS`. */
 export function formatTime(iso: string | null | undefined): string {
-  if (!iso) {
-    return '—';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
+  const date = parseUtcTimestamp(iso);
+  if (!date) {
     return '—';
   }
   return date.toLocaleTimeString([], {
@@ -95,11 +107,8 @@ export function formatTime(iso: string | null | undefined): string {
 
 /** Format an ISO timestamp into readable local date and time. */
 export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) {
-    return '—';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
+  const date = parseUtcTimestamp(iso);
+  if (!date) {
     return '—';
   }
   return date.toLocaleString();

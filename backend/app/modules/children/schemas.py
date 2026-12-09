@@ -1,9 +1,11 @@
 """Pydantic schemas for child profiles and parent-child access links."""
 
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.shared.time import OptionalUtcDatetime, UtcDatetime
 
 
 class ChildCreateRequest(BaseModel):
@@ -43,8 +45,8 @@ class ChildResponse(BaseModel):
     birth_date: date | None = Field(alias="birthDate")
     child_status: str = Field(alias="childStatus")
     access_role: str | None = Field(default=None, alias="accessRole")
-    created_at: datetime = Field(alias="createdAt")
-    updated_at: datetime = Field(alias="updatedAt")
+    created_at: UtcDatetime = Field(alias="createdAt")
+    updated_at: UtcDatetime = Field(alias="updatedAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -71,9 +73,9 @@ class AccessResponse(BaseModel):
     relationship_type: str = Field(alias="relationshipType")
     access_role: str = Field(alias="accessRole")
     access_status: str = Field(alias="accessStatus")
-    granted_at: datetime = Field(alias="grantedAt")
-    accepted_at: datetime | None = Field(alias="acceptedAt")
-    revoked_at: datetime | None = Field(alias="revokedAt")
+    granted_at: UtcDatetime = Field(alias="grantedAt")
+    accepted_at: OptionalUtcDatetime = Field(alias="acceptedAt")
+    revoked_at: OptionalUtcDatetime = Field(alias="revokedAt")
     parent_username: str | None = Field(default=None, alias="parentUsername")
     parent_full_name: str | None = Field(default=None, alias="parentFullName")
 
@@ -87,6 +89,6 @@ class InvitationResponse(BaseModel):
     child_name: str = Field(alias="childName")
     relationship_type: str = Field(alias="relationshipType")
     access_role: str = Field(alias="accessRole")
-    granted_at: datetime = Field(alias="grantedAt")
+    granted_at: UtcDatetime = Field(alias="grantedAt")
 
     model_config = ConfigDict(populate_by_name=True)

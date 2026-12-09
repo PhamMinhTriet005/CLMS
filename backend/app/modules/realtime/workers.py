@@ -13,6 +13,7 @@ from typing import Any
 
 import paho.mqtt.client as paho_mqtt
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.models import AlertEvent, ChildTrackingDevice
@@ -27,7 +28,7 @@ from app.modules.realtime.service import (
 )
 from app.modules.realtime.store import LocationStore
 from app.modules.realtime.ws import connection_manager
-from app.shared.time import utc_now_for_db
+from app.shared.time import format_utc_iso, utc_now_for_db
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,49 @@ def create_mqtt_tls_context(tls_enabled: bool, ca_cert: str | None) -> ssl.SSLCo
             raise FileNotFoundError(f"MQTT CA certificate was not found: {certificate}")
         return ssl.create_default_context(cafile=str(certificate))
     return ssl.create_default_context()
+
+
+def check_offline_devices(db: Session) -> list[AlertEvent]:
+    """Emit one `DEVICE_OFFLINE` alert per offline episode for active tracking devices."""
+    cutoff = utc_now_for_db() - timedelta(seconds=settings.heartbeat_timeout_seconds)
+    devices = list(
+        db.scalars(
+            select(ChildTrackingDevice).where(
+                ChildTrackingDevice.device_status == "ACTIVE",
+                ChildTrackingDevice.child_id.is_not(None),
+                ChildTrackingDevice.last_seen_at.is_not(None),
+                ChildTrackingDevice.last_seen_at < cutoff,
+            )
+        )
+    )
+    new_alerts: list[AlertEvent] = []
+    for device in devices:
+        if device.child_id is None or device.last_seen_at is None:
+            continue
+        existing = db.scalar(
+            select(AlertEvent).where(
+                AlertEvent.child_device_id == device.child_device_id,
+                AlertEvent.alert_type == "DEVICE_OFFLINE",
+                (AlertEvent.alert_status != "RESOLVED")
+                | (AlertEvent.occurred_at >= device.last_seen_at),
+            )
+        )
+        if existing is None:
+            new_alerts.append(
+                create_alert(
+                    db,
+                    device.child_id,
+                    device.child_device_id,
+                    "DEVICE_OFFLINE",
+                    {
+                        "lastSeenAt": format_utc_iso(device.last_seen_at),
+                        "timeoutSeconds": settings.heartbeat_timeout_seconds,
+                    },
+                )
+            )
+    if new_alerts:
+        db.commit()
+    return new_alerts
 
 
 class RealtimeWorkers:
@@ -154,55 +198,12 @@ class RealtimeWorkers:
             logger.exception("Rejected MQTT message on topic %s", topic)
 
     async def _heartbeat_loop(self) -> None:
-        """Detect devices silent longer than `heartbeat_timeout_seconds` (SR1)."""
+        """Detect devices silent longer than `heartbeat_timeout_seconds`."""
         while True:
             try:
                 await asyncio.sleep(settings.heartbeat_check_seconds)
-                cutoff = utc_now_for_db() - timedelta(seconds=settings.heartbeat_timeout_seconds)
                 with SessionLocal() as db:
-                    devices = list(
-                        db.scalars(
-                            select(ChildTrackingDevice).where(
-                                ChildTrackingDevice.device_status == "ACTIVE",
-                                ChildTrackingDevice.child_id.is_not(None),
-                                (
-                                    (ChildTrackingDevice.last_seen_at.is_not(None))
-                                    & (ChildTrackingDevice.last_seen_at < cutoff)
-                                )
-                                | (
-                                    (ChildTrackingDevice.last_seen_at.is_(None))
-                                    & (ChildTrackingDevice.registered_at < cutoff)
-                                ),
-                            )
-                        )
-                    )
-                    new_alerts: list[AlertEvent] = []
-                    for device in devices:
-                        existing = db.scalar(
-                            select(AlertEvent).where(
-                                AlertEvent.child_device_id == device.child_device_id,
-                                AlertEvent.alert_type == "DEVICE_OFFLINE",
-                                AlertEvent.alert_status != "RESOLVED",
-                            )
-                        )
-                        if existing is None:
-                            new_alerts.append(
-                                create_alert(
-                                    db,
-                                    device.child_id,
-                                    device.child_device_id,
-                                    "DEVICE_OFFLINE",
-                                    {
-                                        "lastSeenAt": (
-                                            device.last_seen_at.isoformat()
-                                            if device.last_seen_at
-                                            else None
-                                        ),
-                                        "timeoutSeconds": settings.heartbeat_timeout_seconds,
-                                    },
-                                )
-                            )
-                    db.commit()
+                    new_alerts = check_offline_devices(db)
                     for alert in new_alerts:
                         await connection_manager.broadcast(
                             get_active_parent_ids(db, alert.child_id), build_alert_event(alert)

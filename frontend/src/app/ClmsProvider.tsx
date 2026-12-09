@@ -316,14 +316,15 @@ export function ClmsProvider({children}: {children: ReactNode}) {
       return;
     }
     const clockTimer = window.setInterval(() => setNow(Date.now()), 1_000);
+    const pollIntervalMs = wsStatus === 'connected' ? 60_000 : 15_000;
     const pollTimer = window.setInterval(() => {
       void refreshAll().catch(() => undefined);
-    }, 15_000);
+    }, pollIntervalMs);
     return () => {
       window.clearInterval(clockTimer);
       window.clearInterval(pollTimer);
     };
-  }, [parent, refreshAll]);
+  }, [parent, refreshAll, wsStatus]);
 
   const setMfaToken = useCallback((token: string | null) => {
     currentMfaToken = token;

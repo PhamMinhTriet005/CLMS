@@ -246,8 +246,9 @@ export class ClmsApiClient {
 
   // --- Devices & Pairings ---
 
-  listAllDevices(): Promise<TrackingDevice[]> {
-    return this.request<TrackingDevice[]>('/devices');
+  listAllDevices(includeRevoked = false): Promise<TrackingDevice[]> {
+    const query = includeRevoked ? '?includeRevoked=true' : '';
+    return this.request<TrackingDevice[]>(`/devices${query}`);
   }
 
   updateDevice(

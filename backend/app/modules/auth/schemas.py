@@ -1,8 +1,8 @@
 """Pydantic schemas for parent authentication, profile updates, and TOTP MFA."""
 
-from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+from app.shared.time import OptionalUtcDatetime, UtcDatetime
 
 
 class RegisterRequest(BaseModel):
@@ -77,7 +77,7 @@ class ParentResponse(BaseModel):
     full_name: str = Field(alias="fullName")
     phone_number: str | None = Field(alias="phoneNumber")
     account_status: str = Field(alias="accountStatus")
-    created_at: datetime = Field(alias="createdAt")
+    created_at: UtcDatetime = Field(alias="createdAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -100,9 +100,9 @@ class MfaFactorSummary(BaseModel):
     factor_type: str = Field(alias="factorType")
     factor_label: str | None = Field(alias="label")
     factor_status: str = Field(alias="status")
-    created_at: datetime = Field(alias="createdAt")
-    activated_at: datetime | None = Field(alias="activatedAt")
-    last_used_at: datetime | None = Field(alias="lastUsedAt")
+    created_at: UtcDatetime = Field(alias="createdAt")
+    activated_at: OptionalUtcDatetime = Field(alias="activatedAt")
+    last_used_at: OptionalUtcDatetime = Field(alias="lastUsedAt")
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 

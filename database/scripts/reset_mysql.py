@@ -114,6 +114,12 @@ def verify_schema(connection: pymysql.connections.Connection, database_name: str
         if child_id_col is None or child_id_col[2] != "YES":
             raise RuntimeError("Expected V4 nullable child_tracking_device.child_id")
 
+        cursor.execute(
+            "SHOW INDEX FROM alert_events WHERE Key_name = 'ix_alert_device_type_status_time'"
+        )
+        if cursor.fetchone() is None:
+            raise RuntimeError("Missing V5 index ix_alert_device_type_status_time on alert_events")
+
         print(f"MySQL schema verified ({len(tables)} tables): {sorted(tables)}")
 
 
