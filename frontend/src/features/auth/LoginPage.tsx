@@ -47,7 +47,7 @@ export function LoginPage() {
       <section className="auth-card">
         <div className="auth-card-head">
           <div style={{display: 'inline-flex', justifyContent: 'center'}}>
-            <BrandLogoSvg size={36} />
+            <BrandLogoSvg size={52} />
           </div>
           <h1>{t.auth.loginTitle}</h1>
           <p className="muted small">{t.auth.loginSubtitle}</p>
@@ -103,7 +103,19 @@ export function LoginPage() {
         </div>
       </section>
 
-      <footer className="auth-footer">{t.auth.footerNote}</footer>
+      <footer className="auth-footer">
+        <div>{t.auth.footerNote}</div>
+        <div className="tiny" style={{marginTop: 6}}>
+          {t.common.logoCreditNotice}{' '}
+          <a
+            href="https://hcmut.edu.vn/gioi-thieu/nhan-dien-thuong-hieu"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.common.logoCreditLabel}
+          </a>
+        </div>
+      </footer>
     </main>
   );
 }

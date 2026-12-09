@@ -85,7 +85,7 @@ flowchart LR
 ### 2. Initialize Databases
 
 ```powershell
-# Drop, recreate, and migrate local MySQL 8 (V1 + V2 + V3)
+# Drop, recreate, and migrate local MySQL 8 (V1–V4)
 cd backend
 .\.venv\Scripts\python.exe ..\database\scripts\reset_mysql.py
 
@@ -156,7 +156,7 @@ npm run build
 CLMS_ChildrenLocationManagementSystem/
 ├── backend/            # FastAPI modular monolith (Python 3.12+, Google Style)
 ├── frontend/           # React 19 + TypeScript + Leaflet Parent Web App (Google Style)
-├── database/           # MySQL V1–V3 migrations, reset helper, MongoDB validators/indexes
+├── database/           # MySQL V1–V4 migrations, reset helper, MongoDB validators/indexes
 ├── docs/               # Supporting frontend, MongoDB, and MQTT integration guides
 ├── .github/            # Repository governance & CODEOWNERS
 ├── CONTRIBUTING.md     # Branching, style guides, commit rules, and PR checklist
@@ -164,3 +164,12 @@ CLMS_ChildrenLocationManagementSystem/
 ```
 
 For subsystem details, refer to [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md), [database/README.md](database/README.md), and [docs/README.md](docs/README.md).
+
+---
+
+## Brand & Logo Attribution
+
+The **HCMUT** hexagonal emblem (`BK TP.HCM`) and horizontal wordmark (`HCMUT`) bundled in [frontend/public/hcmut-emblem.png](frontend/public/hcmut-emblem.png) and [frontend/public/hcmut-logo.png](frontend/public/hcmut-logo.png) are registered trademarks and intellectual property belonging to **Ho Chi Minh City University of Technology (HCMUT — VNU-HCM)**.
+
+- Official guidelines and source assets: [HCMUT Brand Identity](https://hcmut.edu.vn/gioi-thieu/nhan-dien-thuong-hieu)
+- Used strictly for non-commercial academic project attribution without altering the university's official colors (`#030391`, `#1488D8`) or proportions.

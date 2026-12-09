@@ -60,7 +60,7 @@ export function AppShell() {
       <aside className={`workspace-sidebar ${drawerOpen ? 'open' : ''}`}>
         <div className="sidebar-brand-row">
           <Link className="brand-lockup" to="/" onClick={() => setDrawerOpen(false)}>
-            <BrandLogoSvg size={28} />
+            <BrandLogoSvg size={36} />
             <span>{t.common.brandName}</span>
           </Link>
           {drawerOpen && (
@@ -158,6 +158,21 @@ export function AppShell() {
             >
               <LogOut size={16} />
             </button>
+          </div>
+          <div
+            className="tiny muted"
+            style={{marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--color-border-subtle)'}}
+            title={t.common.logoCreditNotice}
+          >
+            Logo ©{' '}
+            <a
+              href="https://hcmut.edu.vn/gioi-thieu/nhan-dien-thuong-hieu"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{color: 'var(--color-primary)', fontWeight: 500}}
+            >
+              {t.common.logoCreditLabel}
+            </a>
           </div>
         </div>
       </aside>

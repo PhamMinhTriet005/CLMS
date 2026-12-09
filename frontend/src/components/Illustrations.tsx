@@ -3,34 +3,21 @@
  * after Google Workspace & Microsoft cloud product pages.
  */
 
-export function BrandLogoSvg({size = 28}: {size?: number}) {
+export function BrandLogoSvg({size = 36}: {size?: number}) {
   return (
-    <span
-      aria-hidden="true"
+    <img
+      src="/hcmut-emblem.png"
+      alt="HCMUT"
+      width={size}
+      height={size}
       style={{
         width: size,
         height: size,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
+        objectFit: 'contain',
+        display: 'block',
         flexShrink: 0,
       }}
-    >
-      <img
-        src="/hcmut-emblem.webp"
-        alt="HCMUT"
-        width={size}
-        height={size}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'contain',
-          transform: 'scale(1.45)',
-          display: 'block',
-        }}
-      />
-    </span>
+    />
   );
 }
 

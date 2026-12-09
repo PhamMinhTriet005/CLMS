@@ -28,7 +28,7 @@ export function LandingPage() {
         <div className="landing-container landing-nav">
           <div className="landing-nav-left">
             <Link className="brand-lockup" to="/">
-              <BrandLogoSvg size={28} />
+              <BrandLogoSvg size={38} />
               <span>{t.common.brandName}</span>
             </Link>
 
@@ -66,7 +66,7 @@ export function LandingPage() {
           <div className="landing-container hero-grid">
             <div>
               <div className="hero-product-lockup">
-                <BrandLogoSvg size={22} />
+                <BrandLogoSvg size={28} />
                 <span>{t.common.brandTagline}</span>
               </div>
 
@@ -238,11 +238,11 @@ export function LandingPage() {
 
       <footer className="landing-footer">
         <div className="landing-container landing-footer-inner">
-          <div style={{display: 'inline-flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+          <div style={{display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap'}}>
             <img
               src="/hcmut-logo.png"
               alt="HCMUT — Ho Chi Minh City University of Technology"
-              style={{height: 28, width: 'auto', display: 'block'}}
+              style={{height: 44, width: 'auto', display: 'block'}}
             />
             <span style={{color: '#DADCE0'}} aria-hidden="true">
               |
@@ -254,6 +254,18 @@ export function LandingPage() {
             <Link to="/login">{t.common.signIn}</Link>
             <Link to="/register">{t.common.signUp}</Link>
           </div>
+        </div>
+        <div className="landing-container landing-footer-credit">
+          <span>
+            {t.common.logoCreditNotice}{' '}
+            <a
+              href="https://hcmut.edu.vn/gioi-thieu/nhan-dien-thuong-hieu"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.common.logoCreditLabel}
+            </a>
+          </span>
         </div>
       </footer>
     </div>
