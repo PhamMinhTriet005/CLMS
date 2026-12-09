@@ -5,27 +5,32 @@
 
 export function BrandLogoSvg({size = 28}: {size?: number}) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+    <span
       aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        flexShrink: 0,
+      }}
     >
-      <path
-        d="M16 3L5.5 7.4V15.3C5.5 22.1 10 28.2 16 29.8C22 28.2 26.5 22.1 26.5 15.3V7.4L16 3Z"
-        fill="#E8F0FE"
-        stroke="#1A73E8"
-        strokeWidth="2"
-        strokeLinejoin="round"
+      <img
+        src="/hcmut-emblem.webp"
+        alt="HCMUT"
+        width={size}
+        height={size}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          transform: 'scale(1.45)',
+          display: 'block',
+        }}
       />
-      <path
-        d="M16 9.5C13.4 9.5 11.3 11.6 11.3 14.2C11.3 17.6 16 22.5 16 22.5C16 22.5 20.7 17.6 20.7 14.2C20.7 11.6 18.6 9.5 16 9.5Z"
-        fill="#1A73E8"
-      />
-      <circle cx="16" cy="14.2" r="2" fill="#FFFFFF" />
-    </svg>
+    </span>
   );
 }
 

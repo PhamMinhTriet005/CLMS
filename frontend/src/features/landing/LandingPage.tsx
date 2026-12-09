@@ -238,8 +238,15 @@ export function LandingPage() {
 
       <footer className="landing-footer">
         <div className="landing-container landing-footer-inner">
-          <div style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
-            <BrandLogoSvg size={20} />
+          <div style={{display: 'inline-flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+            <img
+              src="/hcmut-logo.png"
+              alt="HCMUT — Ho Chi Minh City University of Technology"
+              style={{height: 28, width: 'auto', display: 'block'}}
+            />
+            <span style={{color: '#DADCE0'}} aria-hidden="true">
+              |
+            </span>
             <span>{t.landing.footerBrand}</span>
           </div>
           <div style={{display: 'flex', gap: 20}}>

@@ -179,14 +179,13 @@ export interface TranslationCatalog {
     tabDevices: string;
     tabAccess: string;
     tabContacts: string;
-    addChild: string;
-    registerDevice: string;
     inviteParent: string;
     addContact: string;
+    childrenMobileHint: string;
+    noChildrenYet: string;
+    editChild: string;
     pendingInvitations: string;
     acceptInvitation: string;
-    oneTimeTokenTitle: string;
-    oneTimeTokenWarn: string;
     devicesWorkflowTitle: string;
     devicesStep1: string;
     devicesStep2: string;
@@ -204,8 +203,6 @@ export interface TranslationCatalog {
     renameDevice: string;
     revokeDevice: string;
     noRegisteredDevices: string;
-    needChildFirst: string;
-    goToChildrenTab: string;
   };
   settings: {
     title: string;
@@ -295,7 +292,8 @@ export const translations: Record<Locale, TranslationCatalog> = {
       loginTitle: 'Sign in to CLMS',
       loginSubtitle: 'Use your parent account to access the monitoring portal.',
       registerTitle: 'Create your parent account',
-      registerSubtitle: 'Set up your family workspace to add children and pair devices.',
+      registerSubtitle:
+        'Set up your family workspace, then sign in on your child’s mobile app to register their profile and device.',
       username: 'Username',
       password: 'Password',
       confirmPassword: 'Confirm password',
@@ -317,7 +315,7 @@ export const translations: Record<Locale, TranslationCatalog> = {
       manageZones: 'Configure safe zone',
       noChildrenTitle: 'No children added yet',
       noChildrenDesc:
-        'Create a child profile and pair their Android device to begin live monitoring.',
+        'Sign in to the CLMS mobile app on your child’s device with this parent account to register their profile and begin live monitoring.',
       addFirstChild: 'Go to Family & Devices',
       statusLiveInside: 'Safe · Inside zone',
       statusOutside: 'Alert · Outside zone',
@@ -404,20 +402,22 @@ export const translations: Record<Locale, TranslationCatalog> = {
       tabDevices: 'Devices & Pairing',
       tabAccess: 'Co-Guardians',
       tabContacts: 'Emergency Contacts',
-      addChild: 'Add child',
-      registerDevice: 'Register device',
       inviteParent: 'Invite parent',
       addContact: 'Add contact',
+      childrenMobileHint:
+        'Child profiles and tracking devices are created when you sign in with this parent account on your child’s mobile app.',
+      noChildrenYet:
+        'No children registered yet. Sign in on the CLMS mobile app with this parent account and confirm child-device registration.',
+      editChild: 'Edit',
       pendingInvitations: 'Pending invitations',
       acceptInvitation: 'Accept access',
-      oneTimeTokenTitle: 'One-Time Device Token',
-      oneTimeTokenWarn:
-        'Copy this token now. For security, it is stored as a one-way hash and cannot be displayed again.',
-      devicesWorkflowTitle: 'How child device pairing works',
+      devicesWorkflowTitle: 'How child & device registration works',
       devicesStep1:
         'Sign in to the CLMS mobile app on your child’s phone using this same parent account.',
-      devicesStep2: 'Confirm the device registration prompt on the child’s phone.',
-      devicesStep3: 'Select the registered device below and link it to your child’s profile.',
+      devicesStep2:
+        'Enter your child’s details and confirm device registration in the mobile app popup.',
+      devicesStep3:
+        'The child profile and tracking device appear here automatically — rename, reassign, or revoke anytime.',
       registeredDevicesTitle: 'Registered Devices',
       filterAll: 'All',
       filterUnassigned: 'Unassigned',
@@ -432,9 +432,6 @@ export const translations: Record<Locale, TranslationCatalog> = {
       revokeDevice: 'Revoke',
       noRegisteredDevices:
         'No devices registered yet. Sign in with this parent account on your child’s device to register one.',
-      needChildFirst:
-        'Create a child profile on the Children & Invitations tab before linking a device.',
-      goToChildrenTab: 'Create child profile',
     },
     settings: {
       title: 'Account & Security Settings',
@@ -522,7 +519,8 @@ export const translations: Record<Locale, TranslationCatalog> = {
       loginTitle: 'Đăng nhập vào CLMS',
       loginSubtitle: 'Sử dụng tài khoản phụ huynh để mở cổng giám sát.',
       registerTitle: 'Tạo tài khoản phụ huynh',
-      registerSubtitle: 'Thiết lập tài khoản để thêm hồ sơ trẻ và liên kết thiết bị.',
+      registerSubtitle:
+        'Thiết lập tài khoản phụ huynh, sau đó đăng nhập trên ứng dụng di động của trẻ để đăng ký hồ sơ và thiết bị.',
       username: 'Tên đăng nhập',
       password: 'Mật khẩu',
       confirmPassword: 'Xác nhận mật khẩu',
@@ -543,7 +541,8 @@ export const translations: Record<Locale, TranslationCatalog> = {
       subtitle: 'Vị trí trên bản đồ, trạng thái vùng an toàn và thông số thiết bị.',
       manageZones: 'Thiết lập vùng an toàn',
       noChildrenTitle: 'Chưa có hồ sơ trẻ nào',
-      noChildrenDesc: 'Thêm hồ sơ trẻ và ghép nối thiết bị Android để bắt đầu theo dõi.',
+      noChildrenDesc:
+        'Đăng nhập ứng dụng CLMS trên điện thoại của trẻ bằng tài khoản phụ huynh này để đăng ký hồ sơ trẻ và bắt đầu theo dõi.',
       addFirstChild: 'Đến Gia đình & Thiết bị',
       statusLiveInside: 'An toàn · Trong vùng',
       statusOutside: 'Cảnh báo · Ngoài vùng',
@@ -630,20 +629,22 @@ export const translations: Record<Locale, TranslationCatalog> = {
       tabDevices: 'Thiết bị & Ghép nối',
       tabAccess: 'Đồng giám hộ',
       tabContacts: 'Liên hệ khẩn cấp',
-      addChild: 'Thêm trẻ',
-      registerDevice: 'Đăng ký thiết bị',
       inviteParent: 'Mời phụ huynh',
       addContact: 'Thêm liên hệ',
+      childrenMobileHint:
+        'Hồ sơ trẻ và thiết bị theo dõi được tạo trực tiếp khi bạn đăng nhập bằng tài khoản phụ huynh này trên điện thoại của trẻ.',
+      noChildrenYet:
+        'Chưa có hồ sơ trẻ nào. Hãy đăng nhập ứng dụng CLMS trên điện thoại của trẻ bằng tài khoản phụ huynh này để đăng ký.',
+      editChild: 'Chỉnh sửa',
       pendingInvitations: 'Lời mời đang chờ',
       acceptInvitation: 'Chấp nhận quyền',
-      oneTimeTokenTitle: 'Mã thiết bị dùng một lần',
-      oneTimeTokenWarn:
-        'Hãy sao chép mã ngay bây giờ. Vì lý do bảo mật, hệ thống chỉ lưu mã băm một chiều và không hiển thị lại.',
-      devicesWorkflowTitle: 'Quy trình liên kết thiết bị của trẻ',
+      devicesWorkflowTitle: 'Quy trình đăng ký trẻ và thiết bị',
       devicesStep1:
         'Đăng nhập ứng dụng CLMS trên điện thoại của trẻ bằng chính tài khoản phụ huynh này.',
-      devicesStep2: 'Xác nhận hộp thoại đăng ký thiết bị ngay trên điện thoại của trẻ.',
-      devicesStep3: 'Chọn thiết bị đã đăng ký bên dưới và liên kết với hồ sơ trẻ tương ứng.',
+      devicesStep2:
+        'Nhập thông tin của trẻ và xác nhận hộp thoại đăng ký thiết bị ngay trên ứng dụng di động.',
+      devicesStep3:
+        'Hồ sơ trẻ và thiết bị sẽ tự động xuất hiện tại đây để bạn đổi tên, gán lại trẻ hoặc thu hồi.',
       registeredDevicesTitle: 'Thiết bị đã đăng ký',
       filterAll: 'Tất cả',
       filterUnassigned: 'Chưa gán trẻ',
@@ -658,8 +659,6 @@ export const translations: Record<Locale, TranslationCatalog> = {
       revokeDevice: 'Thu hồi',
       noRegisteredDevices:
         'Chưa có thiết bị nào được đăng ký. Hãy đăng nhập bằng tài khoản phụ huynh này trên điện thoại của trẻ.',
-      needChildFirst: 'Hãy tạo hồ sơ trẻ ở thẻ Trẻ & Lời mời trước khi liên kết thiết bị.',
-      goToChildrenTab: 'Tạo hồ sơ trẻ',
     },
     settings: {
       title: 'Tài khoản & Bảo mật',

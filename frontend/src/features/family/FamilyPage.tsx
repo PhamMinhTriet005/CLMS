@@ -4,7 +4,6 @@ import {
   Link2,
   Pencil,
   Phone,
-  Plus,
   RefreshCw,
   Shield,
   Smartphone,
@@ -16,7 +15,12 @@ import {
 } from 'lucide-react';
 import {useClms} from '../../app/ClmsProvider';
 import {useI18n} from '../../i18n/I18nContext';
-import type {ChildAccessRecord, EmergencyContact, TrackingDevice} from '../../types/clms';
+import type {
+  ChildAccessRecord,
+  ChildProfile,
+  EmergencyContact,
+  TrackingDevice,
+} from '../../types/clms';
 import {formatDateTime} from '../monitoring/freshness';
 
 type FamilyTab = 'children' | 'devices' | 'access' | 'contacts';
@@ -39,16 +43,16 @@ export function FamilyPage() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Inline child profile edit state
+  const [editingChildId, setEditingChildId] = useState<string | null>(null);
+  const [editingChildName, setEditingChildName] = useState('');
+  const [editingChildBirthDate, setEditingChildBirthDate] = useState('');
+
   // Device filter, link selections, and inline rename state
   const [deviceFilter, setDeviceFilter] = useState<DeviceFilter>('all');
   const [draftLinkByDevice, setDraftLinkByDevice] = useState<Record<string, string>>({});
   const [editingDeviceId, setEditingDeviceId] = useState<string | null>(null);
   const [editingDeviceName, setEditingDeviceName] = useState('');
-
-  // Add Child form
-  const [childName, setChildName] = useState('');
-  const [childBirthDate, setChildBirthDate] = useState('');
-  const [childRel, setChildRel] = useState('PARENT');
 
   // Co-guardian invite form
   const [inviteUsername, setInviteUsername] = useState('');
@@ -129,24 +133,25 @@ export function FamilyPage() {
     };
   }, [api, childId, isGuardian]);
 
-  async function handleCreateChild(event: FormEvent) {
-    event.preventDefault();
+  async function handleSaveChild(child: ChildProfile) {
+    const trimmed = editingChildName.trim();
+    if (!trimmed) {
+      setError('Child full name cannot be empty.');
+      return;
+    }
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const created = await api.createChild({
-        fullName: childName.trim(),
-        birthDate: childBirthDate || null,
-        relationshipType: childRel.trim() || 'PARENT',
+      await api.updateChild(child.childId, {
+        fullName: trimmed,
+        birthDate: editingChildBirthDate || null,
       });
-      setChildName('');
-      setChildBirthDate('');
-      setSelectedChildId(created.childId);
+      setEditingChildId(null);
       await refreshAll();
-      setNotice(`Added ${created.fullName}.`);
+      setNotice(`Updated ${trimmed}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create child.');
+      setError(err instanceof Error ? err.message : 'Could not update child profile.');
     } finally {
       setBusy(false);
     }
@@ -268,7 +273,7 @@ export function FamilyPage() {
           <p>{t.family.subtitle}</p>
         </div>
 
-        {childrenList.length > 0 && activeTab !== 'devices' && (
+        {childrenList.length > 0 && activeTab !== 'devices' && activeTab !== 'children' && (
           <div>
             <label className="sr-only" htmlFor="family-child-select">
               Active child
@@ -335,76 +340,127 @@ export function FamilyPage() {
       </div>
 
       {activeTab === 'children' && (
-        <div className="two-col-grid">
-          <section className="panel">
-            <div className="panel-header">
-              <h2>{t.family.addChild}</h2>
-              <Plus size={18} color="#1A73E8" />
-            </div>
-            <form
-              className="panel-body"
-              onSubmit={handleCreateChild}
-              style={{display: 'flex', flexDirection: 'column', gap: 14}}
-            >
-              <div className="field">
-                <label htmlFor="new-child-name">Child full name</label>
-                <input
-                  id="new-child-name"
-                  className="input"
-                  value={childName}
-                  onChange={(event) => setChildName(event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="coord-pair">
-                <div className="field">
-                  <label htmlFor="new-child-birth">Birth date (optional)</label>
-                  <input
-                    id="new-child-birth"
-                    className="input"
-                    type="date"
-                    value={childBirthDate}
-                    onChange={(event) => setChildBirthDate(event.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="new-child-rel">Relationship</label>
-                  <input
-                    id="new-child-rel"
-                    className="input"
-                    value={childRel}
-                    onChange={(event) => setChildRel(event.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-actions-end">
-                <button type="submit" className="btn btn-primary" disabled={busy}>
-                  {t.family.addChild}
-                </button>
-              </div>
-            </form>
-          </section>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
+          <div className="alert-banner alert-banner-info" role="status">
+            <Users size={18} style={{flexShrink: 0}} />
+            <span className="small" style={{flex: 1}}>
+              {t.family.childrenMobileHint}
+            </span>
+          </div>
 
           <section className="panel">
             <div className="panel-header">
               <h2>Linked Children ({childrenList.length})</h2>
-              <Users size={18} color="#1A73E8" />
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true);
+                  void refreshAll().finally(() => setBusy(false));
+                }}
+              >
+                <RefreshCw size={14} />
+                {t.family.refreshDevices}
+              </button>
             </div>
+
             {childrenList.length === 0 ? (
-              <div className="panel-body small muted">No children linked yet.</div>
+              <div className="panel-body small muted">{t.family.noChildrenYet}</div>
             ) : (
-              childrenList.map((child) => (
-                <div key={child.childId} className="list-row">
-                  <div>
-                    <strong style={{display: 'block'}}>{child.fullName}</strong>
-                    <span className="tiny muted mono">{child.childId}</span>
+              childrenList.map((child) => {
+                const isEditingChild = editingChildId === child.childId;
+                const childDeviceCount = allDevices.filter(
+                  (d) => d.childId === child.childId && d.deviceStatus === 'ACTIVE',
+                ).length;
+
+                return (
+                  <div key={child.childId} className="list-row" style={{flexWrap: 'wrap'}}>
+                    {isEditingChild ? (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          flexWrap: 'wrap',
+                          flex: 1,
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="input"
+                          aria-label="Edit child full name"
+                          style={{width: 'auto', minWidth: 200, height: 36}}
+                          value={editingChildName}
+                          onChange={(event) => setEditingChildName(event.target.value)}
+                        />
+                        <input
+                          type="date"
+                          className="input"
+                          aria-label="Edit child birth date"
+                          style={{width: 'auto', height: 36}}
+                          value={editingChildBirthDate}
+                          onChange={(event) => setEditingChildBirthDate(event.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          disabled={busy}
+                          aria-label={`Save ${child.fullName}`}
+                          onClick={() => void handleSaveChild(child)}
+                        >
+                          <Check size={14} />
+                          {t.common.save}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setEditingChildId(null)}
+                        >
+                          {t.common.cancel}
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{minWidth: 0, flex: 1}}>
+                          <strong style={{display: 'block'}}>{child.fullName}</strong>
+                          <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4}}>
+                            <span className="tiny muted mono">{child.childId.slice(0, 8)}</span>
+                            {child.birthDate && (
+                              <span className="tiny muted">· Born {child.birthDate}</span>
+                            )}
+                            <span className="tiny muted">
+                              · {childDeviceCount}{' '}
+                              {childDeviceCount === 1 ? 'active device' : 'active devices'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                          <span className="badge badge-primary">
+                            {child.accessRole ?? 'GUARDIAN'}
+                          </span>
+                          {child.accessRole !== 'VIEWER' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              aria-label={`${t.family.editChild} ${child.fullName}`}
+                              onClick={() => {
+                                setEditingChildId(child.childId);
+                                setEditingChildName(child.fullName);
+                                setEditingChildBirthDate(child.birthDate ?? '');
+                              }}
+                            >
+                              <Pencil size={13} />
+                              {t.family.editChild}
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
-                  <span className="badge badge-primary">{child.accessRole ?? 'GUARDIAN'}</span>
-                </div>
-              ))
+                );
+              })
             )}
 
             {invitations.length > 0 && (
@@ -474,21 +530,6 @@ export function FamilyPage() {
               </div>
             </div>
           </section>
-
-          {guardianChildren.length === 0 && (
-            <div className="alert-banner alert-banner-info" role="status">
-              <span className="small" style={{flex: 1}}>
-                {t.family.needChildFirst}
-              </span>
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => setActiveTab('children')}
-              >
-                {t.family.goToChildrenTab}
-              </button>
-            </div>
-          )}
 
           <section className="panel">
             <div className="panel-header" style={{flexWrap: 'wrap', gap: 12}}>
