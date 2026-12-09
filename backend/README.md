@@ -1,160 +1,90 @@
-# CLMS Backend
+# CLMS Backend (FastAPI)
 
-FastAPI modular monolith for the complete backend scope:
+The CLMS backend is a modular FastAPI service adhering to the **Google Python Style Guide**, powering parent authentication, TOTP MFA, child/device governance, circular & four-point polygon safe zones, N-version geofence voting, real-time MQTT/HTTP ingestion, WebSocket push alerts, and dual MySQL + MongoDB Atlas persistence.
 
-- Parent registration, login and JWT authorization.
-- Parent-child creation, invitations, roles and revocation.
-- Tracking-device registration, one-time device credentials and pairings.
-- Circular and four-point polygon safe zones with immutable audit history.
-- Realtime telemetry through HTTP or MQTT with device-token authentication.
-- GPS quality, timestamp, speed, jump and optional HMAC validation.
-- Three-algorithm majority voting for circle and polygon geofencing.
-- SOS, zone entry/exit, low-battery and device-offline alerts.
-- MongoDB location history/latest location and MySQL alert/configuration data.
-- Authenticated parent WebSocket notifications.
+---
 
-## Local development
+## Local Setup & Running
 
-Python 3.12 is required.
+Python 3.12+ is required.
 
 ```powershell
 cd backend
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 Copy-Item .env.example .env
-uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-The API is served at `http://localhost:8000`, Swagger at
-`http://localhost:8000/docs`, and the readiness endpoint at
-`http://localhost:8000/health/ready`.
+- **OpenAPI / Swagger UI**: `http://127.0.0.1:8000/docs`
+- **Liveness**: `GET /health/live`
+- **Readiness**: `GET /health/ready` (checks MySQL 8 + MongoDB Atlas)
 
-The database schema must be created from the repository migrations in order:
+---
 
-1. `database/mysql/migrations/V1__initial_schema.sql`
-2. `database/mysql/migrations/V2__parent_mfa_factor.sql`
+## Environment Configuration (`CLMS_*`)
 
-Alternatively, start API, MySQL, MongoDB and Mosquitto together:
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `CLMS_DATABASE_URL` | `mysql+pymysql://clms:clms@localhost:3306/clms?charset=utf8mb4` | Local MySQL 8 connection string |
+| `CLMS_MONGODB_URL` | `None` (uses `MemoryLocationStore` if unset) | MongoDB Atlas / local MongoDB URI |
+| `CLMS_MONGODB_DATABASE` | `clms` | Target MongoDB database |
+| `CLMS_JWT_SECRET` | Dev default (32+ chars) | HS256 signing key for parent & MFA JWTs |
+| `CLMS_ENFORCE_MFA_FOR_ZONES` | `false` | **Demo mode `false`**: safe-zone edits succeed without MFA. Set **`true`** in production to enforce `X-MFA-Token` (`SEC-02`) |
+| `CLMS_MFA_ENCRYPTION_KEY` | `None` (derives from `CLMS_JWT_SECRET`) | Optional dedicated key for Fernet-encrypting TOTP secrets in `parent_mfa_factor` |
+| `CLMS_TELEMETRY_RATE_LIMIT_ENABLED` | `true` | Enable SEC-03 per-device telemetry throttling |
+| `CLMS_TELEMETRY_RATE_LIMIT_PER_SECOND` | `2.0` | Token-bucket refill rate per device (`POST /realtime/telemetry`) |
+| `CLMS_TELEMETRY_RATE_BURST` | `4` | Token-bucket burst allowance (`SOS` always bypasses limits) |
+| `CLMS_MQTT_ENABLED` | `false` | Start `paho-mqtt` TLS subscriber (`clms/devices/+/telemetry`, `/sos`) |
+| `CLMS_MQTT_HOST` / `PORT` / `TLS` / `CA_CERT` | `localhost` / `1883` / `false` | EMQX TLS broker config (`certs/emqxsl-ca.crt` for EMQX Serverless) |
+| `CLMS_HEARTBEAT_ENABLED` | `false` | Enable 10-second offline watchdog (`SR1`) |
 
-```powershell
-docker compose -f compose.yml up --build
-```
+> **Windows MQTT Support**: `RealtimeWorkers` uses `paho-mqtt` (`CallbackAPIVersion.VERSION2`) in a dedicated network thread bridging into the asyncio loop via `asyncio.run_coroutine_threadsafe`, avoiding the Windows `ProactorEventLoop` timeout seen with `aiomqtt`.
 
-The Docker command requires Docker Desktop to be running. The local Mosquitto
-configuration permits anonymous connections only for development. Production must use
-TLS, a broker username/password and a strong JWT secret.
+---
 
-For an external EMQX TLS broker, create an ignored `backend/.env` with CLMS-prefixed
-settings (do not use the unprefixed variables from the standalone example):
+## N-Version Geofence Engine (`N = 3`) & Safety Controls
 
-```dotenv
-CLMS_MQTT_ENABLED=true
-CLMS_MQTT_HOST=your-cluster.emqxsl.com
-CLMS_MQTT_PORT=8883
-CLMS_MQTT_TLS=true
-CLMS_MQTT_CA_CERT=certs/emqxsl-ca.crt
-CLMS_MQTT_USERNAME=replace-locally
-CLMS_MQTT_PASSWORD=replace-locally
-```
+In software engineering, software diversity across N-Version Programming can be achieved via three strategies: **different programming languages**, **different design methods**, or **different algorithms**. CLMS implements **algorithmic diversity (`N = 3`)** in [app/modules/realtime/geofence.py](app/modules/realtime/geofence.py):
 
-The checked-in CA is a public DigiCert root certificate, not a client credential. Never
-commit the MQTT password. If a password is posted in chat, rotate it in EMQX before use.
+1. **Circular Safe Zones (1-Point Center + Radius)**:
+   - **Version 1 (`haversine`)**: Spherical great-circle Haversine formula.
+   - **Version 2 (`local_equirectangular`)**: Local tangent-plane metric Euclidean projection.
+   - **Version 3 (`ecef_3d_chord`)**: 3D Earth-Centered Earth-Fixed Cartesian chord length mapped to arc distance.
+2. **Four-Point Polygon Safe Zones**:
+   - Coordinates are first projected into a local East-North metric plane centered on the polygon centroid and pre-validated for 4 distinct non-self-intersecting vertices with nonzero area (`is_valid_quadrilateral`).
+   - **Version 1 (`ray_casting`)**: Even-odd horizontal ray parity + explicit on-edge check.
+   - **Version 2 (`winding_number`)**: Topological signed cross-product winding number.
+   - **Version 3 (`signed_angle_sum`)**: Trigonometric signed exterior-angle summation.
+3. **Fault-Isolated 2-of-3 Majority Selector & SR2 Fail-Safe**:
+   - Each algorithm runs inside an isolated wrapper (`VersionVote`). If one algorithm throws an exception, the remaining 2 still form a valid quorum and `disagreement=True` is logged.
+   - If fewer than 2 versions return a valid vote or geometry validation fails, the engine returns **`UNCERTAIN`** (never defaults to `INSIDE`) and triggers `SAFE_ZONE_INVALID`.
+4. **SR2 Telemetry Self-Monitoring**:
+   - Low-accuracy GPS (`> 100 m`), implausible speed/jumps (`> 70 m/s`), or stationary motion mismatches (`activity == "STILL"` with sudden large displacement) emit throttled `LOCATION_UNCERTAIN` alerts and `location.uncertain` WebSocket events.
 
-## API summary
+---
 
-All protected endpoints require `Authorization: Bearer <accessToken>`.
+## API Endpoints (`/api/v1`)
 
-| Area | Endpoints |
-| --- | --- |
-| Auth | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me` |
-| Children | `POST/GET /api/v1/children`, `GET/PATCH /api/v1/children/{childId}` |
-| Access | invite, accept, list and revoke below `/api/v1/children/{childId}/access` |
-| Devices | register/list below `/api/v1/children/{childId}/devices` |
-| Pairings | pair/list/unpair through device and pairing endpoints |
-| Safe zones | create/list/get/update/deactivate/audit below `/api/v1/children/{childId}/safe-zones` |
-| Device ingestion | `POST /api/v1/realtime/telemetry`, `POST /api/v1/realtime/sos` |
-| Locations | latest/history below `/api/v1/children/{childId}/locations` |
-| Alerts | list below a child; acknowledge/resolve below `/api/v1/alerts/{alertId}` |
-| Parent WebSocket | `/api/v1/realtime/ws?token=<parentAccessToken>` |
+| Domain | Endpoints |
+| :--- | :--- |
+| **Auth & Profile** | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PATCH /auth/me`, `POST /auth/change-password` |
+| **TOTP MFA (`SEC-02`)** | `GET /auth/mfa/status`, `POST /auth/mfa/totp/enroll`, `POST /auth/mfa/totp/activate`, `POST /auth/mfa/verify`, `DELETE /auth/mfa/{factorId}` |
+| **Children & Access** | `POST /children`, `GET /children`, `GET /children/invitations`, `GET/PATCH /children/{childId}`, `POST/GET /children/{childId}/access`, `POST /children/{childId}/access/accept`, `DELETE /children/{childId}/access/{parentId}` |
+| **Emergency Contacts** | `GET/POST /children/{childId}/emergency-contacts`, `PATCH/DELETE /children/{childId}/emergency-contacts/{contactId}` |
+| **Devices & Pairings** | `POST/GET /children/{childId}/devices`, `DELETE /children/{childId}/devices/{deviceId}`, `POST /children/{childId}/devices/{deviceId}/pairings`, `GET /children/{childId}/pairings`, `DELETE /pairings/{pairingId}` |
+| **Safe Zones & Rollback** | `POST/GET /children/{childId}/safe-zones`, `GET /children/{childId}/safe-zones/audit`, `GET/PATCH /children/{childId}/safe-zones/{zoneId}`, `POST .../deactivate`, `POST .../rollback`, `GET .../{zoneId}/audit` |
+| **Realtime & Alerts** | `POST /realtime/telemetry` (rate-limited), `POST /realtime/sos` (priority unthrottled), `GET /children/{childId}/locations/latest`, `GET /children/{childId}/locations/history`, `GET /children/{childId}/alerts`, `POST /alerts/{alertId}/acknowledge`, `POST /alerts/{alertId}/resolve`, `WS /realtime/ws?token=<jwt>` |
 
-Device tokens are returned only once during registration. Only an active guardian may
-write child, device and safe-zone configuration. Viewers may read resources but cannot
-modify them.
-
-## Realtime contract
-
-MQTT devices publish QoS 1 JSON to either:
-
-- `clms/devices/<deviceId>/telemetry`
-- `clms/devices/<deviceId>/sos`
-
-The same payload can be sent over HTTP. HTTP clients should put the one-time device
-token in `X-Device-Token`; MQTT clients include `deviceToken` in the JSON body.
-
-```json
-{
-  "messageId": "9dc8fa37-42e8-4ee8-acd4-6d119ddb247f",
-  "childId": "<child UUID>",
-  "deviceId": "<device UUID>",
-  "deviceToken": "<one-time device token>",
-  "timestamp": "2026-12-08T10:00:00Z",
-  "location": {
-    "latitude": 10.7721,
-    "longitude": 106.6578,
-    "accuracyMeters": 5,
-    "speedMps": 1.2,
-    "source": "GPS"
-  },
-  "deviceStatus": {
-    "batteryLevel": 80,
-    "networkStatus": "ONLINE",
-    "activity": "MOVING"
-  }
-}
-```
-
-`messageId` makes telemetry idempotent. Repeating the same packet returns
-`DUPLICATE_IGNORED` and does not create a second location or alert.
-
-## Quick device simulation
-
-First create a parent, child and device in Swagger. Copy the device token because it is
-shown once. Then send a sample location:
-
-```powershell
-python scripts/simulate_device.py `
-  --child-id "<child UUID>" `
-  --device-id "<device UUID>" `
-  --token "<device token>" `
-  --latitude 10.7721 `
-  --longitude 106.6578
-```
-
-Add `--sos` to send an emergency alert, or add `--transport mqtt` to publish through
-Mosquitto. Use the parent access token—not the device token—for location, alert and
-WebSocket reads.
-
-For TLS MQTT simulation, set `CLMS_MQTT_USERNAME`, `CLMS_MQTT_PASSWORD` and
-`CLMS_MQTT_CA_CERT=certs/emqxsl-ca.crt` in the terminal environment, then add
-`--transport mqtt --mqtt-host <host> --mqtt-port 8883 --mqtt-tls`. Keeping the password
-out of command-line arguments prevents it from being saved in shell history.
-
-If `CLMS_MONGODB_URL` is omitted, the API uses an in-memory location store for lightweight
-development/tests. Docker Compose configures persistent MongoDB automatically.
-
-`pytest` always disables live MongoDB/MQTT workers so a developer's local `.env` cannot
-make unit tests write to Atlas or depend on the network. Verify a configured MongoDB
-deployment separately:
-
-```powershell
-python scripts/check_mongodb.py
-```
+---
 
 ## Verification
 
 ```powershell
-python -m pytest
-ruff check app tests
-docker compose -f compose.yml config
+cd backend
+.\.venv\Scripts\python.exe -m ruff check app tests
+.\.venv\Scripts\python.exe -m ruff format --check app tests
+.\.venv\Scripts\python.exe -m pytest -v --cov=app
 ```
+
+`tests/conftest.py` isolates `pytest` from live MongoDB Atlas and live MQTT so unit/integration tests remain fast and deterministic.

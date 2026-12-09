@@ -1,67 +1,71 @@
-# CLMS database
+# CLMS Database Layer (MySQL 8 & MongoDB Atlas)
 
-CLMS uses MySQL for relational data and MongoDB for location history and device telemetry. This project use MySQL Server 8.4 and MongoDB Community Server 8.0.
+CLMS separates transactional governance data (**MySQL 8**) from high-frequency geospatial telemetry (**MongoDB Atlas**).
 
-## What is stored
+---
 
-**MySQL** stores parent accounts, children, parent-child access, tracking devices and pairings, emergency contacts, safe zones, audit history, and alerts. `parent_mfa_factor` stores factor data for future MFA development.
+## Entity Relationship Diagram (MySQL 8)
 
-**MongoDB** stores:
+```mermaid
+erDiagram
+    parent_account ||--o{ parent_mfa_factor : "enrolls"
+    parent_account ||--o{ parent_child_access : "authorized"
+    child ||--o{ parent_child_access : "monitored_by"
+    child ||--o{ child_tracking_device : "carries"
+    child_tracking_device ||--o{ child_device_pairing : "paired_via"
+    child ||--o{ child_emergency_contact : "has"
+    child ||--o{ safe_zone : "bounded_by"
+    safe_zone ||--o| circular_safe_zone : "circle_geometry"
+    safe_zone ||--o{ polygon_safe_zone_vertex : "polygon_vertices"
+    safe_zone ||--o{ safe_zone_audit_log : "audited_in"
+    child ||--o{ alert_events : "triggers"
+    parent_account ||--o{ security_audit_log : "logs"
+```
 
-- `location_history`: GPS updates, using GeoJSON points in `[longitude, latitude]` order.
-- `latest_child_location`: the newest location per tracking device.
-- `device_telemetry`: battery, network, activity, and communication details.
+---
 
-## Getting started
+## Storage Responsibilities
 
-Start the MySQL and MongoDB services from Windows Services. Open PowerShell in the repository's `database` folder.
+### MySQL 8 (`clms`, 13 tables across `V1`–`V3`)
+- `parent_account`, `parent_mfa_factor`: Parent credentials (Argon2id) and encrypted TOTP MFA secrets.
+- `child`, `parent_child_access`: Child profiles and `GUARDIAN` / `VIEWER` authorization links.
+- `child_tracking_device`, `child_device_pairing`: Registered tracking devices (with optional `device_name`), hashed device credentials, and parent pairings.
+- `child_emergency_contact`: Prioritized emergency contacts (`1..20`).
+- `safe_zone`, `circular_safe_zone`, `polygon_safe_zone_vertex`, `safe_zone_audit_log`: Active/draft/inactive safe zones and immutable `CREATE` / `UPDATE` / `DEACTIVATE` / `ROLLBACK` audit snapshots.
+- `alert_events`: `SOS`, `ZONE_ENTRY`, `ZONE_EXIT`, `LOW_BATTERY`, `DEVICE_OFFLINE`, `LOCATION_UNCERTAIN`, `SAFE_ZONE_INVALID`.
+- `security_audit_log`: Immutable audit trail for location access and MFA events.
 
-### MySQL
+### MongoDB Atlas (`clms`, 3 collections)
+- `location_history`: Full time-series GeoJSON `Point` (`[longitude, latitude]`), `messageId` (sparse unique), `accuracy`, `speed`, `altitude`, `activity`, `zoneStates`, `geofenceVotes`.
+- `latest_child_location`: Latest snapshot per child (`_id == childId`) for instant dashboard reads.
+- `device_telemetry`: Device health/activity stream indexed by `(childDeviceId, communicationTimestamp)`.
 
-Connect as the MySQL administrator:
+---
+
+## Setup & Reset
+
+### Automated Reset (Recommended for Local Development)
+
+Using the MySQL URL configured in `backend/.env`:
 
 ```powershell
-mysql -u root -p
+cd backend
+.\.venv\Scripts\python.exe ..\database\scripts\reset_mysql.py
 ```
 
-At the MySQL prompt, run these files in order **once on a fresh local database**:
+Add `--verify-only` to validate an existing database without dropping it.
 
-```sql
-SOURCE mysql/migrations/V1__initial_schema.sql;
-SOURCE mysql/migrations/V2__parent_mfa_factor.sql;
-SOURCE mysql/seed/development_seed.sql;
-```
+> **Note on MySQL Error 1419 (`log_bin_trust_function_creators`)**:  
+> If your local `clms` MySQL user does not hold `SUPER` privilege and MySQL binary logging is active (`log_bin=ON`), `reset_mysql.py` automatically skips `CREATE TRIGGER` statements and prints a warning so all 13 tables, foreign keys, and `CHECK` constraints still apply cleanly. To enable database-level triggers as well, run once as MySQL `root`:
+> ```sql
+> SET GLOBAL log_bin_trust_function_creators = 1;
+> ```
+> and re-run `reset_mysql.py` with `--strict-triggers`.
 
-### MongoDB
-
-Run each command from PowerShell in the `database` folder, in order:
+### Manual MongoDB Setup (`mongosh`)
 
 ```powershell
-mongosh "mongodb://localhost:27017" --file mongodb/validators/001_create_collections.js
-mongosh "mongodb://localhost:27017" --file mongodb/indexes/002_create_indexes.js
-mongosh "mongodb://localhost:27017" --file mongodb/seed/003_development_seed.js
-```
-
-Run the collection creation and seed scripts only once on a fresh local database. Rerunning them can fail because collections already exist or insert duplicate sample documents.
-
-## Verify setup (Optional)
-
-
-At the MySQL prompt, run:
-
-```sql
-SHOW TABLES;
-SELECT COUNT(*) AS parents FROM parent_account;
-SELECT COUNT(*) AS children FROM child;
-SELECT COUNT(*) AS devices FROM child_tracking_device;
-```
-
-Start `mongosh` from PowerShell with `mongosh "mongodb://localhost:27017/clms"`. At the prompt, run:
-
-```javascript
-use clms
-show collections
-db.location_history.countDocuments()
-db.latest_child_location.find().sort({ timestamp: -1 }).limit(5)
-db.location_history.getIndexes()
+cd database
+mongosh "<YOUR_MONGODB_URI>" --file mongodb/validators/001_create_collections.js
+mongosh "<YOUR_MONGODB_URI>" --file mongodb/indexes/002_create_indexes.js
 ```

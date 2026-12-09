@@ -1,10 +1,31 @@
-# CLMS parent web application
+# CLMS Parent Web Frontend (React 19 + TypeScript)
 
-The React and TypeScript frontend connects to the FastAPI backend. Mobile telemetry is ingested by the backend through HTTP/MQTT; the browser does not contain or send MQTT credentials.
+Modern responsive Web Application for parents and legal guardians, built with **React 19**, **TypeScript**, **Vite**, and **Leaflet**, adhering to the **Google TypeScript Style Guide** and harmonized with the CLMS Android Child App visual palette (`#1488D8` Primary Blue, `#D81445` SOS Crimson, `#15803D` Safe Green, `Inter` typography).
 
-## Run locally
+---
 
-Use Node.js 24 LTS and npm. From the repository root:
+## Features
+
+- **Public Landing Page (`/`)**: Microsoft/Google-inspired product introduction explaining CLMS capabilities, 3-step onboarding workflow, and SR1/SR2/SEC safety guarantees with direct **Sign In** and **Get Started** actions.
+- **Sign In (`/login`) & Sign Up (`/register`)**: Clean light split-card authentication screens aligned with the Mobile App Login aesthetic.
+- **Bilingual UI (`EN | VI`)**: English by default with an instant Vietnamese toggle persisted in `localStorage`.
+- **Live Monitoring (`/monitoring`)**:
+  - Real-time WebSocket updates (`/api/v1/realtime/ws`) with automatic heartbeat & exponential-backoff reconnection.
+  - Child selector cards styled with the Mobile App `CardPalette`.
+  - Interactive Leaflet map showing OpenStreetMap tiles (with instant coordinate-grid toggle/fallback), circular or 4-point polygon safe zones, GPS accuracy ring, and live breadcrumb trail.
+  - **SR1 10-Second Freshness Guard**: Monotonic client clock dims stale markers and surfaces an explicit signal-loss banner after 10 seconds without a valid GPS update.
+  - **N-Version Verdict Card**: Displays 2-of-3 algorithm vote consensus and independent speed, altitude, activity, network, and battery telemetry.
+- **Safe Zones & Audit (`/zones` & `/children/:childId/safe-zone`)**:
+  - Click-to-place interactive Circle (center + radius 10–5000 m) and 4-Point Polygon (`A, B, C, D`) editor.
+  - Atomic Circle ↔ Polygon replacement (`replaceActive`), TOTP MFA step-up dialog on `403 MFA_REQUIRED`, and immutable audit table with one-click **Restore Version (Rollback)**.
+- **Alerts Center (`/alerts`)**: Filter by status (`OPEN`, `ACKNOWLEDGED`, `RESOLVED`), child, and type (`SOS`, `ZONE_EXIT`, `ZONE_ENTRY`, `DEVICE_OFFLINE`, `LOW_BATTERY`, `LOCATION_UNCERTAIN`, `SAFE_ZONE_INVALID`) with detail inspection and Acknowledge/Resolve actions.
+- **Location History (`/history`)**: Query historical routes from MongoDB Atlas (`1h` / `24h` / `7d`), scrub/replay paths on Leaflet, and inspect timestamped coordinates.
+- **Family, Devices & Contacts (`/family`)**: Manage child profiles, accept pending co-guardian invitations, register tracking devices with secure **One-Time Device Token** display for Android pairing, manage `GUARDIAN`/`VIEWER` access, and edit prioritized emergency contacts.
+- **Account & Security Settings (`/settings`)**: Update profile, rotate password, enroll/activate/revoke TOTP MFA with a scannable QR code, and view live `/health/ready` status.
+
+---
+
+## Local Development
 
 ```powershell
 cd frontend
@@ -12,57 +33,41 @@ npm ci
 npm run dev
 ```
 
-Open the Local URL printed by Vite, normally `http://127.0.0.1:5173`. Vite proxies `/api` to `http://127.0.0.1:8000` and keeps the browser on the same origin.
+Open `http://127.0.0.1:5173`. Vite proxies `/api` (HTTP and WebSocket) to `http://127.0.0.1:8000`.
 
-## Accounts
+Optional environment variables are documented in [.env.example](.env.example).
 
-Sign in with a parent account provisioned in the backend. The browser stores the backend access token in `sessionStorage` for the current tab and clears it on logout. Do not use public demo credentials.
-
-## Try the workflows
-
-1. Sign in and switch between children on the monitoring dashboard.
-2. Open an alert and acknowledge it through the backend.
-3. Open the safe-zone editor to create, edit, replace, or delete a circle or four-point polygon.
-4. Monitor live HTTP refreshes every ten seconds. GPS and alert state come from the backend.
-
-The confirmed panel shows speed, altitude, Device ID, and battery alongside GPS coordinates and accuracy. Altitude units are explicitly unknown until confirmed. Missing values stay unknown and zero readings are retained. Battery freshness is independent of GPS. X/Y/Z are excluded.
-
-## Map background
-
-React Leaflet renders coordinate-based markers, circular zones, polygons, accuracy rings, and map controls. The initial background is a coordinate grid, so the app works without contacting a map provider. Select `Tải bản đồ đường phố` to request the street map from OpenStreetMap. If tiles fail, the marker and other monitoring information remain accessible.
-
-Optional public browser configuration is listed in [.env.example](.env.example). A configured tile URL must have the correct attribution. These frontend variables cannot hold secrets. Normal browser caching is used for tiles; there is no offline download or prefetch feature. Before public deployment, choose a suitable provider and follow its usage policy, including visible attribution. See the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
-
-## Data modes
-
-`VITE_DATA_MODE=live` is the default. Selecting an unsupported mode shows an unavailable-configuration page. The frontend uses the backend HTTP API; mobile MQTT ingestion stays in the backend.
+---
 
 ## Verification
 
 ```powershell
+cd frontend
 npm run typecheck
+npm run lint
 npm test
 npm run build
 ```
 
-Type checking, the production build, and all 75 automated tests pass. Tests cover account isolation and session races, independent GPS and device-status freshness, the ten-second GPS boundary, alert acknowledgement, zone geometry, first-time creation, MFA, idempotency, concurrent revisions, deletion/recreation, unsaved-draft guards, and actual Leaflet rendering in a DOM environment. Those checks do not establish real-browser desktop/mobile layout quality or live backend compatibility. Interactive browser visual verification remains pending.
+---
 
-For a local production-build check, run `npm run preview` after building. Production hosting must serve `index.html` for application routes such as `/monitoring`; the web uses browser history routing.
+## Source Layout
 
-## Source layout
-
-| Path | Responsibility |
-| --- | --- |
-| `src/app` | Routing, protected layout, provider and demo controls |
-| `src/features/auth` | Demo login |
-| `src/features/monitoring` | Dashboard, freshness presentation, Leaflet map |
-| `src/features/alerts` | Filters, alert details and acknowledgement |
-| `src/features/zones` | Circle/polygon editor, placement, validation, MFA and conflict handling |
-| `src/services` | Service boundary and in-memory implementation |
-| `src/components` | Shared icons and accessible dialog |
-| `src/styles` | Responsive application styles using the design tokens |
-| `contracts.ts` and `fixtures.json` | Proposed web contract and synthetic examples |
-
-The original export formats and MQTT topics are owned by the backend/mobile integration. The web consumes the normalized shapes in the [API contract](../docs/frontend/frontend-api-contract.md).
-
-See the [phase-four guide](../docs/frontend/frontend-phase4.md) for versioned saves, audit behavior and backend transaction requirements.
+```text
+frontend/src/
+├── app/            # AppRoot, AppShell, ClmsProvider (REST + WebSocket + 1s clock)
+├── components/     # Accessible Modal dialog
+├── features/
+│   ├── alerts/     # AlertsPage & Vitest suite
+│   ├── auth/       # LoginPage & RegisterPage
+│   ├── family/     # Children, Devices, Invitations, Co-Guardians, Emergency Contacts
+│   ├── history/    # HistoryPage & Leaflet route replay map
+│   ├── landing/    # Public LandingPage & Vitest suite
+│   ├── monitoring/ # MonitoringPage, TrackingMap, SR1 freshness evaluator & tests
+│   ├── settings/   # Profile, Password, TOTP MFA QR setup, System Health
+│   └── zones/      # ZonesPage, ZoneMap, MfaChallengeModal, geometry validation & tests
+├── i18n/           # EN/VI translation catalog & LanguageSwitch
+├── services/       # Typed ClmsApiClient & RealtimeSocketClient
+├── styles/         # Design tokens, global styles, landing & workspace layouts
+└── types/          # Backend-aligned TypeScript contracts
+```
