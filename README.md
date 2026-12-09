@@ -173,3 +173,9 @@ The **HCMUT** hexagonal emblem (`BK TP.HCM`) and horizontal wordmark (`HCMUT`) b
 
 - Official guidelines and source assets: [HCMUT Brand Identity](https://hcmut.edu.vn/gioi-thieu/nhan-dien-thuong-hieu)
 - Used strictly for non-commercial academic project attribution without altering the university's official colors (`#030391`, `#1488D8`) or proportions.
+
+---
+
+## Contact
+
+For project inquiries, feedback, or documentation requests, please send an email to [phamtriet15@gmail.com](mailto:phamtriet15@gmail.com).

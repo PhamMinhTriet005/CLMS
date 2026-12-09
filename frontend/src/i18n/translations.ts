@@ -27,6 +27,7 @@ export interface TranslationCatalog {
     noData: string;
     logoCreditLabel: string;
     logoCreditNotice: string;
+    contactLabel: string;
   };
   nav: {
     overview: string;
@@ -244,6 +245,7 @@ export const translations: Record<Locale, TranslationCatalog> = {
       logoCreditLabel: 'HCMUT Brand Identity',
       logoCreditNotice:
         'HCMUT emblem and wordmark are registered trademarks belonging to Ho Chi Minh City University of Technology (VNU-HCM), used with educational attribution.',
+      contactLabel: 'For project inquiries & information:',
     },
     nav: {
       overview: 'Overview',
@@ -474,6 +476,7 @@ export const translations: Record<Locale, TranslationCatalog> = {
       logoCreditLabel: 'Bộ nhận diện thương hiệu HCMUT',
       logoCreditNotice:
         'Biểu trưng và logo chữ HCMUT thuộc bản quyền và nhãn hiệu đã đăng ký của Trường Đại học Bách khoa – ĐHQG TP.HCM, sử dụng cho mục đích học thuật.',
+      contactLabel: 'Mọi thông tin & liên hệ về dự án:',
     },
     nav: {
       overview: 'Tổng quan',

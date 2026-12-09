@@ -115,6 +115,10 @@ export function LoginPage() {
             {t.common.logoCreditLabel}
           </a>
         </div>
+        <div className="tiny" style={{marginTop: 4}}>
+          {t.common.contactLabel}{' '}
+          <a href="mailto:phamtriet15@gmail.com">phamtriet15@gmail.com</a>
+        </div>
       </footer>
     </main>
   );

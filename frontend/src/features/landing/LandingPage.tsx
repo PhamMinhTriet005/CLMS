@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight, BellRing, MapPin, Radar} from 'lucide-react';
+import {ArrowRight, BellRing, Mail, MapPin, Radar} from 'lucide-react';
 import {useClms} from '../../app/ClmsProvider';
 import {
   BrandLogoSvg,
@@ -265,6 +265,11 @@ export function LandingPage() {
             >
               {t.common.logoCreditLabel}
             </a>
+          </span>
+          <span className="footer-contact-link">
+            <Mail size={13} aria-hidden="true" />
+            <span>{t.common.contactLabel}</span>
+            <a href="mailto:phamtriet15@gmail.com">phamtriet15@gmail.com</a>
           </span>
         </div>
       </footer>

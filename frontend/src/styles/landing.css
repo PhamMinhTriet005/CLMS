@@ -306,6 +306,11 @@
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  flex-wrap: wrap;
   font-size: 0.75rem;
   color: var(--color-muted);
 }
@@ -313,6 +318,13 @@
 .landing-footer-credit a {
   color: var(--color-primary);
   font-weight: 500;
+}
+
+.footer-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 /* Clean Google-Style Light Auth Pages */
